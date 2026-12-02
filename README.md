@@ -1,15 +1,20 @@
 # hitesh@dev — portfolio
 
-A single-page, terminal-inspired portfolio for **Hitesh Singh**, DevOps Engineer.
+A full-width, terminal-inspired portfolio for **Hitesh Singh**, DevOps Engineer.
 
 Built with Vite, React, TypeScript and Tailwind CSS. Everything is static — there is
 no backend, analytics or tracking.
 
 ## Highlights
 
-- Terminal window layout with section prompts and label/value rows
-- 14px JetBrains Mono, self-hosted (400/500/700) with preloaded woff2 files
-- Typed intro (finishes in 1.18s) and block cursor; both respect `prefers-reduced-motion`
+- Full-width glass layout with ambient accent glows and a masked dot grid
+- Space Grotesk display type (300/500/700) paired with JetBrains Mono for UI,
+  labels and terminal output; both fonts are self-hosted and preloaded
+- Interactive hero terminal with `help`, `whoami`, `about`, `ls`, `projects`,
+  `stack`, `contact`, `github`, `theme` and `clear` commands
+- Live accent switching between green, blue, amber and white
+- Focus, featured-project, project, stack and contact sections with glass cards
+- Stack category filters using accessible `aria-pressed` pills
 - Project list fetched from the GitHub API at build time, with a static JSON fallback
 - Responsive from 360px to 1440px, semantic landmarks, visible accent focus rings
 - Static `dist/` output, deployable to GitHub Pages or Vercel
@@ -38,6 +43,27 @@ npm run preview
 
 The build runs TypeScript validation, fetches the latest public repositories, and
 writes the static site to `dist/`.
+
+### Terminal commands
+
+The hero terminal is keyboard accessible: type a command and press Enter, or use
+one of the quick-command chips.
+
+| Command | Output |
+| --- | --- |
+| `help` | List available commands |
+| `whoami` | Name, role and location |
+| `about` | Short background |
+| `ls` | Portfolio section links |
+| `projects` | Public repositories |
+| `stack` | Tools and platforms |
+| `contact` | GitHub, LinkedIn and email links |
+| `github` | Open the GitHub profile |
+| `theme <green\|blue\|amber\|white>` | Change the accent colour live |
+| `clear` | Clear the terminal output |
+
+Unknown commands return `command not found: <name> (try 'help')`. Output is capped
+at the last 80 entries.
 
 ### Project data
 
@@ -97,22 +123,25 @@ The Vite `base` is `./`, so the site works at a project URL such as
 ├── public/
 │   ├── favicon.svg
 │   ├── fonts/OFL.txt
+│   ├── fonts/space-grotesk-OFL.txt
 │   └── robots.txt
 ├── scripts/fetch-repos.mjs
 ├── src/
 │   ├── assets/fonts/
 │   ├── components/
 │   │   ├── BlinkingCursor.tsx
+│   │   ├── Hero.tsx
+│   │   ├── Icons.tsx
+│   │   ├── InteractiveTerminal.tsx
 │   │   ├── Projects.tsx
-│   │   ├── TerminalSection.tsx
-│   │   └── WhoAmI.tsx
+│   │   ├── SectionHeader.tsx
+│   │   └── Stack.tsx
 │   ├── data/
 │   │   ├── content.ts
 │   │   ├── repos.fallback.json
 │   │   ├── repos.generated.json
 │   │   ├── repos.ts
 │   │   └── types.ts
-│   ├── hooks/useTypewriter.ts
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
@@ -124,16 +153,23 @@ The Vite `base` is `./`, so the site works at a project URL such as
 
 ## Accessibility
 
-- Semantic `header`, `nav`, `main`, `section`, `h1`/`h2`/`h3` and description lists
-- Full text available to screen readers immediately, even while the intro types
-- `prefers-reduced-motion` disables typing, blinking and smooth scrolling
-- 2px accent focus rings on links; text contrast checked against the dark surfaces
+- Semantic `header`, `nav`, `main`, `section`, `h1`/`h2`/`h3` and list landmarks
+- Full text available to screen readers immediately; terminal output is announced
+  through a polite live region
+- Visible 2px accent focus rings on links, buttons and the terminal input
+- `prefers-reduced-motion` disables smooth scrolling, the blinking cursor and card
+  hover movement
+- Text contrast checked against the dark glass surfaces
 - No images, icon fonts or third-party runtime requests
 
-## Font license
+## Font licenses
 
 JetBrains Mono is © The JetBrains Mono Project Authors and licensed under the
 SIL Open Font License 1.1. The license text is included at
 [`public/fonts/OFL.txt`](public/fonts/OFL.txt).
+
+Space Grotesk is © The Space Grotesk Project Authors and licensed under the SIL
+Open Font License 1.1. The license text is included at
+[`public/fonts/space-grotesk-OFL.txt`](public/fonts/space-grotesk-OFL.txt).
 
 The written content and personal details are © 2026 Hitesh Singh.

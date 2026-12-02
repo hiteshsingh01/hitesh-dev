@@ -93,3 +93,40 @@ export const contacts = [
     external: false,
   },
 ] as const
+
+export const stats = [
+  {
+    value: '2025',
+    label: 'work',
+    detail: credentials[2].value,
+  },
+  {
+    value: 'RHCSA',
+    label: 'cert',
+    detail: credentials[0].value,
+  },
+  {
+    value: 'B.Tech',
+    label: 'education',
+    detail: credentials[1].value,
+  },
+] as const
+
+export const pipelineStages = [
+  'dev',
+  'approval',
+  'staging',
+  'approval',
+  'production',
+] as const
+
+export const stackFilters = [
+  'all',
+  'cloud',
+  'containers',
+  'ci/cd',
+  'iac',
+  'data',
+  'observability',
+  'systems',
+] as const
