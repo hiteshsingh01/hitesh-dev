@@ -1,5 +1,6 @@
+import { featured, pipelineStages } from '../data/content'
 import { repoData } from '../data/repos'
-import { ArrowUpRightIcon } from './Icons'
+import { ArrowRightIcon, ArrowUpRightIcon } from './Icons'
 
 export function Projects() {
   const cardProjects = repoData.repos.slice(0, 4)
@@ -7,6 +8,43 @@ export function Projects() {
 
   return (
     <>
+      <article className="featured-card glass card-hover projects-featured">
+        <div className="featured-content">
+          <h3>{featured.title}</h3>
+          <p>{featured.description}</p>
+          <ul className="tags" aria-label="Technologies">
+            {featured.tags.map((tag) => (
+              <li className="tag" key={tag}>
+                <span className="tag-hash" aria-hidden="true">
+                  #
+                </span>
+                {tag}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="featured-flow">
+          <p className="flow-label">deployment pipeline</p>
+          <ol className="flow" aria-label="Deployment stages">
+            {pipelineStages.map((stage, index) => (
+              <li className="flow-item" key={`${stage}-${index}`}>
+                <span
+                  className={`flow-chip glass${
+                    stage === 'approval' ? ' is-approval' : ''
+                  }`}
+                >
+                  {stage}
+                </span>
+                {index < pipelineStages.length - 1 ? (
+                  <ArrowRightIcon className="flow-arrow" />
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </article>
+
       <ul className="project-grid">
         {cardProjects.map((repo, index) => (
           <li key={repo.name}>

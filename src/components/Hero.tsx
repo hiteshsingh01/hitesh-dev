@@ -1,6 +1,6 @@
-import { profile } from '../data/content'
+import { heroBadges, heroLinks, profile } from '../data/content'
 import { BlinkingCursor } from './BlinkingCursor'
-import { InteractiveTerminal } from './InteractiveTerminal'
+import { HeroLogo } from './HeroLogo'
 import { ArrowDownIcon, ArrowUpRightIcon } from './Icons'
 
 const [firstName, ...restOfName] = profile.name.split(' ')
@@ -11,15 +11,13 @@ export function Hero() {
     <section id="top" className="hero" aria-labelledby="hero-heading">
       <div className="hero-copy">
         <p className="section-label hero-label">
-          <span className="accent">00</span> / whoami
+          <span className="accent">00</span> / devops engineer · jaipur, india
         </p>
 
         <h1 id="hero-heading" className="hero-title">
-          <span>{firstName}</span>
-          <span className="hero-surname accent-text">{surname}</span>
+          {firstName} <span className="accent-text">{surname}</span>
         </h1>
 
-        <p className="hero-role">{profile.role}</p>
         <p className="hero-tagline">
           {profile.tagline}
           <BlinkingCursor />
@@ -35,11 +33,42 @@ export function Hero() {
             <ArrowUpRightIcon />
           </a>
         </div>
+
+        <ul className="hero-badges" aria-label="Credentials">
+          {heroBadges.map((badge) => (
+            <li className="hero-badge glass" key={badge}>
+              {badge}
+            </li>
+          ))}
+        </ul>
+
+        <ul className="hero-links" aria-label="Profiles">
+          {heroLinks.map((link) => (
+            <li key={link.label}>
+              <a
+                href={link.href}
+                {...(link.external
+                  ? { target: '_blank', rel: 'noopener noreferrer' }
+                  : {})}
+              >
+                {link.label}
+                {link.external && (
+                  <span className="sr-only"> (opens in a new tab)</span>
+                )}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <a className="hero-scroll" href="#about" aria-label="Scroll to about">
+          <span>scroll</span>
+          <span className="hero-scroll-arrow" aria-hidden="true">
+            ↓
+          </span>
+        </a>
       </div>
 
-      <div className="hero-terminal-wrap">
-        <InteractiveTerminal />
-      </div>
+      <HeroLogo />
     </section>
   )
 }

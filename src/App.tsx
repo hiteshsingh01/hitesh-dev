@@ -1,21 +1,10 @@
 import { BlinkingCursor } from './components/BlinkingCursor'
 import { Hero } from './components/Hero'
-import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  GitHubIcon,
-} from './components/Icons'
+import { ArrowUpRightIcon, GitHubIcon } from './components/Icons'
 import { Projects } from './components/Projects'
 import { SectionHeader } from './components/SectionHeader'
 import { Stack } from './components/Stack'
-import {
-  about,
-  contacts,
-  featured,
-  focus,
-  pipelineStages,
-  stats,
-} from './data/content'
+import { about, contacts, focus, stats } from './data/content'
 
 function AboutStatement() {
   const [before, ...rest] = about.split('Zentek Infosoft')
@@ -83,27 +72,31 @@ function App() {
       <main id="main" tabIndex={-1}>
         <Hero />
 
-        <section id="about" className="section" aria-labelledby="about-heading">
-          <SectionHeader
-            sectionId="about"
-            index="01"
-            label="about"
-            title="I build the path from commit to production."
-          />
+        <section
+          id="about"
+          className="section section-about"
+          aria-labelledby="about-heading"
+        >
+          <div className="about-row">
+            <h2 id="about-heading" className="section-label about-label">
+              <span className="accent">01</span> / about
+            </h2>
 
-          <p className="about-statement">
-            <AboutStatement />
-          </p>
+            <div className="about-body">
+              <p className="about-statement">
+                <AboutStatement />
+              </p>
 
-          <ul className="stats" aria-label="At a glance">
-            {stats.map((stat) => (
-              <li className="stat-card glass card-hover" key={stat.value}>
-                <span className="stat-label">{stat.label}</span>
-                <span className="stat-value">{stat.value}</span>
-                <p className="stat-detail">{stat.detail}</p>
-              </li>
-            ))}
-          </ul>
+              <ul className="stats" aria-label="At a glance">
+                {stats.map((stat) => (
+                  <li className="stat-card glass card-hover" key={stat.value}>
+                    <span className="stat-value">{stat.value}</span>
+                    <p className="stat-detail">{stat.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section id="focus" className="section" aria-labelledby="focus-heading">
@@ -128,63 +121,13 @@ function App() {
         </section>
 
         <section
-          id="featured"
-          className="section"
-          aria-labelledby="featured-heading"
-        >
-          <SectionHeader
-            sectionId="featured"
-            index="03"
-            label="featured"
-            title="A pipeline worth showing."
-          />
-
-          <article className="featured-card glass card-hover">
-            <div className="featured-content">
-              <h3>{featured.title}</h3>
-              <p>{featured.description}</p>
-              <ul className="tags" aria-label="Technologies">
-                {featured.tags.map((tag) => (
-                  <li className="tag" key={tag}>
-                    <span className="tag-hash" aria-hidden="true">
-                      #
-                    </span>
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="featured-flow">
-              <p className="flow-label">deployment pipeline</p>
-              <ol className="flow" aria-label="Deployment stages">
-                {pipelineStages.map((stage, index) => (
-                  <li className="flow-item" key={`${stage}-${index}`}>
-                    <span
-                      className={`flow-chip glass${
-                        stage === 'approval' ? ' is-approval' : ''
-                      }`}
-                    >
-                      {stage}
-                    </span>
-                    {index < pipelineStages.length - 1 ? (
-                      <ArrowRightIcon className="flow-arrow" />
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </article>
-        </section>
-
-        <section
           id="projects"
           className="section"
           aria-labelledby="projects-heading"
         >
           <SectionHeader
             sectionId="projects"
-            index="04"
+            index="03"
             label="projects"
             title="Things I've built."
           />
@@ -194,7 +137,7 @@ function App() {
         <section id="stack" className="section" aria-labelledby="stack-heading">
           <SectionHeader
             sectionId="stack"
-            index="05"
+            index="04"
             label="stack"
             title="The toolbox."
           />
@@ -208,7 +151,7 @@ function App() {
         >
           <SectionHeader
             sectionId="contact"
-            index="06"
+            index="05"
             label="contact"
             title="Get in touch."
             className="is-contact"

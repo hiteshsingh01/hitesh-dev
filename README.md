@@ -1,6 +1,6 @@
 # hitesh@dev — portfolio
 
-A full-width, terminal-inspired portfolio for **Hitesh Singh**, DevOps Engineer.
+A full-width, glass-styled portfolio for **Hitesh Singh**, DevOps Engineer.
 
 Built with Vite, React, TypeScript and Tailwind CSS. Everything is static — there is
 no backend, analytics or tracking.
@@ -8,14 +8,17 @@ no backend, analytics or tracking.
 ## Highlights
 
 - Full-width glass layout with ambient accent glows and a masked dot grid
-- Space Grotesk display type (300/500/700) paired with JetBrains Mono for UI,
-  labels and terminal output; both fonts are self-hosted and preloaded
-- Interactive hero terminal with `help`, `whoami`, `about`, `ls`, `projects`,
-  `stack`, `contact`, `github`, `theme` and `clear` commands
-- Live accent switching between green, blue, amber and white
-- Focus, featured-project, project, stack and contact sections with glass cards
+- Space Grotesk display type (300/500/700) paired with JetBrains Mono for UI and
+  labels; both fonts are self-hosted and preloaded
+- Two-column hero with single-line name, tagline, actions, credential badges,
+  profile links and a scroll cue
+- Dedicated About section with a statement, accented employer and three stat cards
+- Focus, project, stack and contact sections with glass cards
+- Featured Azure DevOps pipeline card inside the projects section
 - Stack category filters using accessible `aria-pressed` pills
 - Project list fetched from the GitHub API at build time, with a static JSON fallback
+- Blender-generated DevOps infinity GLB with eight named stage nodes
+- Interactive, lazily loaded 3D hero mark with an inline SVG fallback
 - Responsive from 360px to 1440px, semantic landmarks, visible accent focus rings
 - Static `dist/` output, deployable to GitHub Pages or Vercel
 
@@ -44,26 +47,29 @@ npm run preview
 The build runs TypeScript validation, fetches the latest public repositories, and
 writes the static site to `dist/`.
 
-### Terminal commands
+### 3D logo
 
-The hero terminal is keyboard accessible: type a command and press Enter, or use
-one of the quick-command chips.
+`make_infinity.py` generates the DevOps infinity mark and exports it to
+`public/models/devops-infinity.glb`. The model is a 4-unit lemniscate tube in
+`#33C482`, with a ±0.35 depth wave so the strands cross without touching. Eight
+emissive spheres named `node_0`–`node_7` carry `stage` and `stage_index` extras
+for plan, code, build, test, release, deploy, operate and monitor.
 
-| Command | Output |
-| --- | --- |
-| `help` | List available commands |
-| `whoami` | Name, role and location |
-| `about` | Short background |
-| `ls` | Portfolio section links |
-| `projects` | Public repositories |
-| `stack` | Tools and platforms |
-| `contact` | GitHub, LinkedIn and email links |
-| `github` | Open the GitHub profile |
-| `theme <green\|blue\|amber\|white>` | Change the accent colour live |
-| `clear` | Clear the terminal output |
+The hero renders the model with a lazily loaded Three.js canvas. An inline SVG
+mark shows immediately, then the WebGL canvas loads when the hero nears the
+viewport and the browser is idle. The mark spins slowly, follows pointer
+movement with a subtle parallax tilt and pulses its eight nodes in sequence.
+Browsers without WebGL, viewports below 768px and `prefers-reduced-motion` users
+keep the fully static SVG fallback instead.
 
-Unknown commands return `command not found: <name> (try 'help')`. Output is capped
-at the last 80 entries.
+Blender 4.x is only needed to regenerate the asset; it is not required to build
+the site.
+
+```bash
+mkdir -p public/models
+blender --background --python make_infinity.py
+# custom output: OUT=/some/path.glb blender --background --python make_infinity.py
+```
 
 ### Project data
 
@@ -120,10 +126,13 @@ The Vite `base` is `./`, so the site works at a project URL such as
 ```text
 .
 ├── .github/workflows/deploy.yml
+├── make_infinity.py
 ├── public/
 │   ├── favicon.svg
 │   ├── fonts/OFL.txt
 │   ├── fonts/space-grotesk-OFL.txt
+│   ├── models/
+│   │   └── devops-infinity.glb
 │   └── robots.txt
 ├── scripts/fetch-repos.mjs
 ├── src/
@@ -131,8 +140,8 @@ The Vite `base` is `./`, so the site works at a project URL such as
 │   ├── components/
 │   │   ├── BlinkingCursor.tsx
 │   │   ├── Hero.tsx
+│   │   ├── HeroLogo.tsx
 │   │   ├── Icons.tsx
-│   │   ├── InteractiveTerminal.tsx
 │   │   ├── Projects.tsx
 │   │   ├── SectionHeader.tsx
 │   │   └── Stack.tsx
@@ -142,6 +151,9 @@ The Vite `base` is `./`, so the site works at a project URL such as
 │   │   ├── repos.generated.json
 │   │   ├── repos.ts
 │   │   └── types.ts
+│   ├── lib/
+│   │   ├── heroLogo.ts
+│   │   └── infinityMark.ts
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
@@ -154,11 +166,11 @@ The Vite `base` is `./`, so the site works at a project URL such as
 ## Accessibility
 
 - Semantic `header`, `nav`, `main`, `section`, `h1`/`h2`/`h3` and list landmarks
-- Full text available to screen readers immediately; terminal output is announced
-  through a polite live region
-- Visible 2px accent focus rings on links, buttons and the terminal input
-- `prefers-reduced-motion` disables smooth scrolling, the blinking cursor and card
-  hover movement
+- About and section labels use real headings, with every section labelled by its heading
+- The hero 3D mark has an inline SVG fallback and an accessible stage list
+- Visible 2px accent focus rings on links, buttons, pills and inputs
+- `prefers-reduced-motion` disables smooth scrolling, the blinking cursor, card
+  hover movement and logo animation, and keeps the static SVG fallback
 - Text contrast checked against the dark glass surfaces
 - No images, icon fonts or third-party runtime requests
 

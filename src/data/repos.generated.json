@@ -1,13 +1,7 @@
 {
   "source": "github",
-  "total": 37,
+  "total": 36,
   "repos": [
-    {
-      "name": "3d_portfolio",
-      "description": "Portfolio",
-      "language": "JavaScript",
-      "url": "https://github.com/hiteshsingh01/3d_portfolio"
-    },
     {
       "name": "Weather",
       "description": "Weather Checker",
@@ -37,6 +31,12 @@
       "description": "Connect-Four-Game",
       "language": "JavaScript",
       "url": "https://github.com/hiteshsingh01/Connect-Four-Game"
+    },
+    {
+      "name": "hitesh-singh-testing",
+      "description": "testing",
+      "language": "Python",
+      "url": "https://github.com/hiteshsingh01/hitesh-singh-testing"
     }
   ]
 }

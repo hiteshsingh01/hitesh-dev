@@ -5,7 +5,7 @@ export const profile = {
 } as const
 
 export const about =
-  'DevOps Engineer at Zentek Infosoft since August 2025. Builds CI/CD pipelines, containerized deployments and Kubernetes workloads, with a base in Linux, networking and infrastructure as code. B.Tech CSE (2021-2025), RHCSA certified.'
+  'DevOps Engineer at Zentek Infosoft. I build CI/CD pipelines, containerized deployments and Kubernetes workloads, on a base of Linux, networking and infrastructure as code.'
 
 export const featured = {
   title: 'Azure DevOps CI/CD for a Java finance application',
@@ -57,22 +57,6 @@ export const stack = [
   { label: 'systems', value: 'Linux, Nginx, Apache, Git, SSL/TLS' },
 ] as const
 
-export const credentials = [
-  {
-    label: 'cert',
-    value: 'Red Hat Certified System Administrator (RHCSA)',
-  },
-  {
-    label: 'education',
-    value:
-      'B.Tech CSE, Arya College of Engineering and IT, 2021-2025',
-  },
-  {
-    label: 'work',
-    value: 'DevOps Engineer, Zentek Infosoft, 2025-present',
-  },
-] as const
-
 export const contacts = [
   {
     label: 'github',
@@ -97,18 +81,39 @@ export const contacts = [
 export const stats = [
   {
     value: '2025',
-    label: 'work',
-    detail: credentials[2].value,
+    detail: 'joined Zentek Infosoft',
   },
   {
     value: 'RHCSA',
-    label: 'cert',
-    detail: credentials[0].value,
+    detail: 'Red Hat certified',
   },
   {
     value: 'B.Tech',
-    label: 'education',
-    detail: credentials[1].value,
+    detail: 'CSE · Arya College · 2021–2025',
+  },
+] as const
+
+export const heroBadges = [
+  'RHCSA',
+  'Zentek Infosoft',
+  'B.Tech CSE',
+] as const
+
+export const heroLinks = [
+  {
+    label: 'GitHub',
+    href: 'https://github.com/hiteshsingh01',
+    external: true,
+  },
+  {
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/in/hiteshsingh01',
+    external: true,
+  },
+  {
+    label: 'email',
+    href: 'mailto:hiteshsingh2k4@gmail.com',
+    external: false,
   },
 ] as const
 
@@ -118,6 +123,17 @@ export const pipelineStages = [
   'staging',
   'approval',
   'production',
+] as const
+
+export const logoStages = [
+  'plan',
+  'code',
+  'build',
+  'test',
+  'release',
+  'deploy',
+  'operate',
+  'monitor',
 ] as const
 
 export const stackFilters = [
