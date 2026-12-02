@@ -58,9 +58,8 @@ export function Hero() {
 
         <div id="tux-slot" className="tux-particles-slot">
           <TuxParticles
-            src={`${import.meta.env.BASE_URL}tux.png`}
-            particleCount={3200}
-            repelRadius={100}
+            src={`${import.meta.env.BASE_URL}linuxlogo.png`}
+            repelRadius={90}
             color="#d4d4d4"
           />
         </div>

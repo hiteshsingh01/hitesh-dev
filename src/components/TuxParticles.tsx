@@ -1,25 +1,34 @@
 import { useEffect, useRef, useState } from 'react'
-import { animate, spring } from 'motion'
+import { animate } from 'motion'
+
+type ParticleLayer = 'ink' | 'light'
 
 export interface TuxParticlesProps {
-  src: string
-  particleCount?: number
-  repelRadius?: number
+  src?: string
   color?: string
+  repelRadius?: number
+  invert?: boolean
+  debug?: boolean
 }
 
-interface Particle {
+interface SourceDot {
   x: number
   y: number
+  layer: ParticleLayer
+  alpha: number
+  size: number
+}
+
+interface Particle extends SourceDot {
   homeX: number
   homeY: number
-  vx: number
-  vy: number
+  x: number
+  y: number
   startX: number
   startY: number
+  vx: number
+  vy: number
   delay: number
-  opacity: number
-  size: number
   phase: number
 }
 
@@ -29,24 +38,44 @@ interface PointerState {
   active: boolean
 }
 
-const GRID_STEP = 4
-const BRIGHTNESS_THRESHOLD = 24
-const PARTICLE_MIN_SIZE = 1
-const PARTICLE_MAX_SIZE = 1.6
-const IDLE_AMPLITUDE = 0.5
-const SPRING = 0.09
-const DAMPING = 0.84
-const REPEL_FORCE = 0.72
-const BURST_RADIUS = 115
-const BURST_FORCE = 4.5
+interface TuxSample {
+  dots: SourceDot[]
+  classificationCanvas: HTMLCanvasElement
+  ink: number
+  interiorWhite: number
+  background: number
+}
+
+const SAMPLE_STEP = 4
+const SAMPLE_JITTER = 1.5
+const BACKGROUND_LUMINANCE = 200
+const INK_LUMINANCE = 110
+const LIGHT_PROBABILITY = 0.22
+const INTRO_DURATION = 2.2
+const INTRO_EASE = [0.22, 1, 0.36, 1] as const
+const PARTICLE_DELAY = 0.35
+const RANDOM_DELAY = 0.1
+const SPRING = 0.06
+const DAMPING = 0.85
+const REPEL_FORCE = 4
+const CLICK_BURST = 12
+const BURST_RADIUS = 90
+const IDLE_AMPLITUDE = 0.4
+const PADDING_RATIO = 0.08
+const MAX_PARTICLES_DESKTOP = 6000
+const MAX_PARTICLES_MOBILE = 2500
 const DPR_LIMIT = 1.75
 
 function clamp(value: number, minimum: number, maximum: number) {
   return Math.min(maximum, Math.max(minimum, value))
 }
 
-function smoothstep(value: number) {
-  return value * value * (3 - 2 * value)
+function lerp(start: number, end: number, amount: number) {
+  return start + (end - start) * amount
+}
+
+function easeOutCubic(value: number) {
+  return 1 - (1 - value) ** 3
 }
 
 function seededRandom(seed: number) {
@@ -58,6 +87,10 @@ function seededRandom(seed: number) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+function luminance(red: number, green: number, blue: number) {
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
 function useReducedMotion() {
@@ -83,12 +116,7 @@ async function loadImage(src: string) {
   return image
 }
 
-function sampleTuxTargets(
-  image: HTMLImageElement,
-  slotWidth: number,
-  slotHeight: number,
-  particleCount: number,
-): Array<Pick<Particle, 'homeX' | 'homeY'>> {
+function extractSourceDots(image: HTMLImageElement, invert: boolean): TuxSample {
   const sourceWidth = Math.max(1, image.naturalWidth)
   const sourceHeight = Math.max(1, image.naturalHeight)
   const source = document.createElement('canvas')
@@ -98,51 +126,163 @@ function sampleTuxTargets(
   const context = source.getContext('2d', { willReadFrequently: true })
   if (!context) throw new Error('Unable to read the Tux source')
 
+  context.imageSmoothingEnabled = false
   context.drawImage(image, 0, 0, sourceWidth, sourceHeight)
   const pixels = context.getImageData(0, 0, sourceWidth, sourceHeight).data
-  const candidates: Array<[number, number]> = []
+  const pixelCount = sourceWidth * sourceHeight
+  const levels = new Float32Array(pixelCount)
+  const background = new Uint8Array(pixelCount)
 
-  for (let y = 0; y < sourceHeight; y += GRID_STEP) {
-    for (let x = 0; x < sourceWidth; x += GRID_STEP) {
-      const offset = (y * sourceWidth + x) * 4
-      const alpha = pixels[offset + 3]
-      if (alpha === 0) continue
+  for (let index = 0; index < pixelCount; index += 1) {
+    const offset = index * 4
+    const alpha = pixels[offset + 3] / 255
+    // Composite over white. Never trust RGB on transparent pixels.
+    const sourceLuminance = luminance(pixels[offset], pixels[offset + 1], pixels[offset + 2])
+    levels[index] = alpha * sourceLuminance + (1 - alpha) * 255
+  }
 
-      const brightness = (pixels[offset] + pixels[offset + 1] + pixels[offset + 2]) / 3
-      if (brightness <= BRIGHTNESS_THRESHOLD) continue
-      candidates.push([x, y])
+  // Flood-fill white pixels from every corner and every edge (4-neighbour).
+  const queue: number[] = []
+  const push = (index: number) => {
+    if (index < 0 || index >= pixelCount || background[index]) return
+    if (levels[index] <= BACKGROUND_LUMINANCE) return
+    background[index] = 1
+    queue.push(index)
+  }
+
+  for (let x = 0; x < sourceWidth; x += 1) {
+    push(x)
+    push((sourceHeight - 1) * sourceWidth + x)
+  }
+  for (let y = 0; y < sourceHeight; y += 1) {
+    push(y * sourceWidth)
+    push(y * sourceWidth + sourceWidth - 1)
+  }
+
+  while (queue.length > 0) {
+    const index = queue.pop()!
+    const x = index % sourceWidth
+    const y = Math.floor(index / sourceWidth)
+
+    if (x > 0) push(index - 1)
+    if (x + 1 < sourceWidth) push(index + 1)
+    if (y > 0) push(index - sourceWidth)
+    if (y + 1 < sourceHeight) push(index + sourceWidth)
+  }
+
+  const dots: SourceDot[] = []
+  const inkProbability = invert ? LIGHT_PROBABILITY : 1
+  const lightProbability = invert ? 1 : LIGHT_PROBABILITY
+  const random = seededRandom(0x545558 + sourceWidth * sourceHeight + Number(invert))
+  const classificationCanvas = document.createElement('canvas')
+  classificationCanvas.width = sourceWidth
+  classificationCanvas.height = sourceHeight
+  const classificationContext = classificationCanvas.getContext('2d')
+  if (!classificationContext) throw new Error('Unable to create the classification mask')
+  const classificationPixels = new Uint8ClampedArray(pixelCount * 4)
+  let ink = 0
+  let interiorWhite = 0
+  let backgroundCount = 0
+
+  // BACKGROUND has top priority; INTERIOR_WHITE is every non-background lum >= 110.
+  for (let index = 0; index < pixelCount; index += 1) {
+    if (background[index] === 1) {
+      backgroundCount += 1
+      continue
+    }
+
+    const pixelOffset = index * 4
+    if (levels[index] < INK_LUMINANCE) {
+      ink += 1
+      classificationPixels[pixelOffset] = 255
+      classificationPixels[pixelOffset + 3] = 255
+    } else {
+      interiorWhite += 1
+      classificationPixels[pixelOffset + 2] = 255
+      classificationPixels[pixelOffset + 3] = 255
     }
   }
 
-  if (candidates.length === 0) throw new Error('The Tux source has no visible pixels')
-
-  const scale = Math.min(
-    (slotWidth * 0.88) / sourceWidth,
-    (slotHeight * 0.88) / sourceHeight,
+  classificationContext.putImageData(
+    new ImageData(classificationPixels, sourceWidth, sourceHeight),
+    0,
+    0,
   )
-  const drawWidth = sourceWidth * scale
-  const drawHeight = sourceHeight * scale
-  const originX = (slotWidth - drawWidth) / 2
-  const originY = (slotHeight - drawHeight) / 2
-  const random = seededRandom(0x747578 + particleCount)
-  const targets: Array<Pick<Particle, 'homeX' | 'homeY'>> = []
+  console.log('[TuxParticles] classification', JSON.stringify({
+    ink,
+    interiorWhite,
+    background: backgroundCount,
+  }))
 
-  for (let index = 0; index < particleCount; index += 1) {
-    const candidate = candidates[Math.floor(random() * candidates.length)]
-    targets.push({
-      homeX: originX + (candidate[0] + random()) * scale,
-      homeY: originY + (candidate[1] + random()) * scale,
-    })
+  for (let y = 0; y < sourceHeight; y += SAMPLE_STEP) {
+    for (let x = 0; x < sourceWidth; x += SAMPLE_STEP) {
+      const index = y * sourceWidth + x
+      if (background[index] === 1) continue
+
+      const level = levels[index]
+      const isInk = level < INK_LUMINANCE
+      const layer: ParticleLayer = isInk ? 'ink' : 'light'
+      const probability = layer === 'ink' ? inkProbability : lightProbability
+      if (random() >= probability) continue
+
+      dots.push({
+        x: x + (random() - 0.5) * SAMPLE_JITTER * 2,
+        y: y + (random() - 0.5) * SAMPLE_JITTER * 2,
+        layer,
+        alpha: layer === 'ink' ? 0.9 : 0.35,
+        size: layer === 'ink' ? 1.4 : 1.1,
+      })
+    }
   }
 
-  return targets
+  if (dots.length === 0) throw new Error('The Tux source has no sampled dots')
+
+  // `invert` only swaps keep-probabilities; BACKGROUND can never emit dots.
+  return {
+    dots,
+    classificationCanvas,
+    ink,
+    interiorWhite,
+    background: backgroundCount,
+  }
+}
+
+function capParticles(dots: SourceDot[], maximum: number) {
+  if (dots.length <= maximum) return dots
+
+  const random = seededRandom(0x4c494748 + dots.length)
+  let result = [...dots]
+  const lightCount = result.filter((dot) => dot.layer === 'light').length
+  const targetLightCount = Math.max(0, maximum - result.filter((dot) => dot.layer === 'ink').length)
+  const lightToRemove = Math.min(lightCount, lightCount - Math.min(lightCount, targetLightCount))
+
+  // Prefer dropping dim light dots before ink dots, then randomly drop the rest.
+  if (lightToRemove > 0) {
+    const lightIndices = result
+      .map((dot, index) => (dot.layer === 'light' ? index : -1))
+      .filter((index) => index >= 0)
+    const shuffled = [...lightIndices]
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const target = Math.floor(random() * (index + 1))
+      ;[shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]]
+    }
+    const removed = new Set(shuffled.slice(0, lightToRemove))
+    result = result.filter((_, index) => !removed.has(index))
+  }
+
+  while (result.length > maximum) {
+    result.splice(Math.floor(random() * result.length), 1)
+  }
+
+  return result
 }
 
 export function TuxParticles({
-  src,
-  particleCount = 3200,
-  repelRadius = 100,
+  src = '/linuxlogo.png',
   color = '#d4d4d4',
+  repelRadius = 90,
+  invert = false,
+  debug = false,
 }: TuxParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reducedMotion = useReducedMotion()
@@ -156,33 +296,27 @@ export function TuxParticles({
 
     const slot = canvas.parentElement ?? canvas
     const pointer: PointerState = { x: -1e6, y: -1e6, active: false }
-    const requestedCount = clamp(Math.round(particleCount), 1, 10000)
-    const springOptions = {
-      type: 'spring' as const,
-      stiffness: 60,
-      damping: 14,
-    }
-
     let particles: Particle[] = []
-    let image: HTMLImageElement | undefined
+    let sourceDots: SourceDot[] = []
+    let classificationCanvas: HTMLCanvasElement | undefined
+    let sourceImage: HTMLImageElement | undefined
     let width = 1
     let height = 1
     let dpr = 1
     let time = 0
     let lastTimestamp = 0
+    let progress = 0
+    let physics = false
+    let visible = false
+    let pageVisible = !document.hidden
+    let destroyed = false
+    let cancelled = false
     let frame: number | null = null
     let introAnimation: { stop: () => void } | undefined
     let resizeObserver: ResizeObserver | undefined
     let screenObserver: IntersectionObserver | undefined
-    let ready = false
-    let visible = false
-    let pageVisible = !document.hidden
     let introStarted = false
-    let assembly = reducedMotion ? 1 : 0
-    let destroyed = false
-    let cancelled = false
-
-    void spring
+    const debugMode = debug || new URLSearchParams(window.location.search).get('debug') === '1'
 
     const stopLoop = () => {
       if (frame !== null) cancelAnimationFrame(frame)
@@ -190,68 +324,111 @@ export function TuxParticles({
     }
 
     const renderOnce = () => {
-      if (!ready || destroyed) return
+      if (destroyed) return
+
       context.clearRect(0, 0, width, height)
+
+      if (debugMode && classificationCanvas) {
+        context.drawImage(classificationCanvas, 0, 0, width, height)
+        context.globalAlpha = 1
+        return
+      }
+
+      if (particles.length === 0) return
       context.fillStyle = color
 
-      for (const particle of particles) {
-        context.globalAlpha = particle.opacity
-        context.beginPath()
-        context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2)
-        context.fill()
+      for (const layer of ['ink', 'light'] as const) {
+        context.globalAlpha = 1
+        for (const particle of particles) {
+          if (particle.layer !== layer) continue
+
+          let drawX: number
+          let drawY: number
+          let alpha: number
+
+          if (physics && !reducedMotion) {
+            const idlePhase = time + particle.phase
+            drawX = particle.x + Math.sin(idlePhase) * IDLE_AMPLITUDE
+            drawY = particle.y + Math.cos(idlePhase * 0.93) * IDLE_AMPLITUDE
+            alpha = particle.alpha
+          } else if (reducedMotion || physics) {
+            drawX = particle.homeX
+            drawY = particle.homeY
+            alpha = particle.alpha
+          } else {
+            const local = clamp((progress - particle.delay) / (1 - particle.delay || 1), 0, 1)
+            const eased = easeOutCubic(local)
+            drawX = lerp(particle.startX, particle.homeX, eased)
+            drawY = lerp(particle.startY, particle.homeY, eased)
+            alpha = particle.alpha * local
+          }
+
+          context.globalAlpha = alpha
+          const size = particle.size
+          // These dots are smaller than 2px; fillRect keeps rendering batched.
+          context.fillRect(drawX - size / 2, drawY - size / 2, size, size)
+        }
       }
 
       context.globalAlpha = 1
     }
 
     const rebuildTargets = () => {
-      if (!image || width <= 0 || height <= 0) return
+      if (!sourceImage || width <= 0 || height <= 0 || sourceDots.length === 0) return
 
-      const count = width < 768 ? Math.min(requestedCount, 1500) : requestedCount
-      const targets = sampleTuxTargets(image, width, height, count)
+      const maximum = window.innerWidth < 768 ? MAX_PARTICLES_MOBILE : MAX_PARTICLES_DESKTOP
+      const dots = capParticles(sourceDots, maximum)
+      let minX = Infinity
+      let minY = Infinity
+      let maxX = -Infinity
+      let maxY = -Infinity
+
+      for (const dot of dots) {
+        minX = Math.min(minX, dot.x)
+        minY = Math.min(minY, dot.y)
+        maxX = Math.max(maxX, dot.x)
+        maxY = Math.max(maxY, dot.y)
+      }
+
+      const sourceWidth = Math.max(1, maxX - minX)
+      const sourceHeight = Math.max(1, maxY - minY)
+      const paddingX = width * PADDING_RATIO
+      const paddingY = height * PADDING_RATIO
+      const availableWidth = Math.max(1, width - paddingX * 2)
+      const availableHeight = Math.max(1, height - paddingY * 2)
+      const scale = Math.min(availableWidth / sourceWidth, availableHeight / sourceHeight)
+      const drawWidth = sourceWidth * scale
+      const drawHeight = sourceHeight * scale
+      const originX = paddingX + (availableWidth - drawWidth) / 2 - minX * scale
+      const originY = paddingY + (availableHeight - drawHeight) / 2 - minY * scale
+      const maxDistance = Math.hypot(width / 2, height / 2) || 1
       const previous = particles
-      const nextParticles: Particle[] = []
-      const random = seededRandom(0x545558 + count)
+      const random = seededRandom(0x484f4d45 + dots.length + width + height)
 
-      for (let index = 0; index < targets.length; index += 1) {
-        const target = targets[index]
+      particles = dots.map((dot, index) => {
+        const homeX = originX + dot.x * scale
+        const homeY = originY + dot.y * scale
         const old = previous[index]
-        const distanceFromCenter = Math.hypot(
-          target.homeX - width / 2,
-          target.homeY - height / 2,
-        )
-        const maxDistance = Math.hypot(width / 2, height / 2) || 1
-        const startX = -width * 0.15 + random() * width * 1.3
-        const startY = -height * 0.15 + random() * height * 1.3
+        const startX = width / 2 + (random() - 0.5) * width * 3
+        const startY = height / 2 + (random() - 0.5) * height * 3
+        const distanceFromCentre = Math.hypot(homeX - width / 2, homeY - height / 2)
 
-        nextParticles.push({
-          x: old?.x ?? startX,
-          y: old?.y ?? startY,
-          homeX: target.homeX,
-          homeY: target.homeY,
-          vx: old?.vx ?? 0,
-          vy: old?.vy ?? 0,
+        return {
+          ...dot,
+          homeX,
+          homeY,
+          x: physics ? old?.x ?? homeX : old?.x ?? startX,
+          y: physics ? old?.y ?? homeY : old?.y ?? startY,
           startX: old?.startX ?? startX,
           startY: old?.startY ?? startY,
-          delay: clamp(distanceFromCenter / maxDistance, 0, 1) * 0.32,
-          opacity: 0.62 + random() * 0.32,
-          size: PARTICLE_MIN_SIZE + random() * (PARTICLE_MAX_SIZE - PARTICLE_MIN_SIZE),
+          vx: 0,
+          vy: 0,
+          delay: PARTICLE_DELAY * (distanceFromCentre / maxDistance) + random() * RANDOM_DELAY,
           phase: random() * Math.PI * 2,
-        })
-      }
-
-      particles = nextParticles
-      ready = true
-
-      // Keep resize changes stable and avoid accumulating stale velocity.
-      if (introStarted || reducedMotion) {
-        for (const particle of particles) {
-          particle.x = particle.homeX
-          particle.y = particle.homeY
-          particle.vx = 0
-          particle.vy = 0
         }
-      }
+      })
+
+      console.log('[TuxParticles] particle count', particles.length)
     }
 
     const resize = () => {
@@ -259,54 +436,12 @@ export function TuxParticles({
       width = Math.max(1, bounds.width)
       height = Math.max(1, bounds.height)
       dpr = Math.min(window.devicePixelRatio || 1, DPR_LIMIT)
-
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-      if (image) {
-        rebuildTargets()
-        renderOnce()
-      }
-    }
-
-    const startLoop = () => {
-      if (frame !== null || destroyed || !ready || !visible || !pageVisible || reducedMotion) return
-      lastTimestamp = performance.now()
-      frame = requestAnimationFrame(renderFrame)
-    }
-
-    const startIntro = () => {
-      if (introStarted || !ready) return
-      introStarted = true
-
-      if (reducedMotion) {
-        assembly = 1
-        renderOnce()
-        return
-      }
-
-      introAnimation?.stop()
-      introAnimation = animate(0, 1, {
-        ...springOptions,
-        onUpdate: (value: number) => {
-          assembly = value
-        },
-      })
-    }
-
-    const sync = () => {
-      if (!ready) return
-
-      if (visible && pageVisible) {
-        if (reducedMotion) renderOnce()
-        else {
-          startIntro()
-          startLoop()
-        }
-      } else {
-        stopLoop()
-      }
+      context.imageSmoothingEnabled = false
+      rebuildTargets()
+      renderOnce()
     }
 
     const renderFrame = (timestamp: number) => {
@@ -316,39 +451,24 @@ export function TuxParticles({
       lastTimestamp = timestamp
       time += delta
 
-      for (const particle of particles) {
-        const particleAssembly = smoothstep(
-          clamp((assembly - particle.delay) / (1 - particle.delay || 1), 0, 1),
-        )
-        const idleX = reducedMotion
-          ? 0
-          : Math.sin(time * 0.85 + particle.phase) * IDLE_AMPLITUDE
-        const idleY = reducedMotion
-          ? 0
-          : Math.cos(time * 0.72 + particle.phase * 1.17) * IDLE_AMPLITUDE
-        const restX = particle.homeX + idleX
-        const restY = particle.homeY + idleY
-        const targetX = particle.startX + (restX - particle.startX) * particleAssembly
-        const targetY = particle.startY + (restY - particle.startY) * particleAssembly
-
-        if (pointer.active && !reducedMotion) {
-          const dx = particle.x - pointer.x
-          const dy = particle.y - pointer.y
-          const distanceSquared = dx * dx + dy * dy
-          const radiusSquared = repelRadius * repelRadius
-
-          if (distanceSquared > 0.0001 && distanceSquared < radiusSquared) {
-            const distance = Math.sqrt(distanceSquared)
-            const force = (1 - distance / repelRadius) * REPEL_FORCE
-            particle.vx += (dx / distance) * force
-            particle.vy += (dy / distance) * force
+      if (physics && !reducedMotion) {
+        for (const particle of particles) {
+          if (pointer.active) {
+            const dx = particle.x - pointer.x
+            const dy = particle.y - pointer.y
+            const distance = Math.hypot(dx, dy)
+            if (distance > 0.0001 && distance < repelRadius) {
+              const force = REPEL_FORCE * (1 - distance / repelRadius)
+              particle.vx += (dx / distance) * force
+              particle.vy += (dy / distance) * force
+            }
           }
-        }
 
-        particle.vx = (particle.vx + (targetX - particle.x) * SPRING) * DAMPING
-        particle.vy = (particle.vy + (targetY - particle.y) * SPRING) * DAMPING
-        particle.x += particle.vx
-        particle.y += particle.vy
+          particle.vx = (particle.vx + (particle.homeX - particle.x) * SPRING) * DAMPING
+          particle.vy = (particle.vy + (particle.homeY - particle.y) * SPRING) * DAMPING
+          particle.x += particle.vx
+          particle.y += particle.vy
+        }
       }
 
       renderOnce()
@@ -360,38 +480,68 @@ export function TuxParticles({
       }
     }
 
+    const startLoop = () => {
+      if (frame !== null || destroyed || !visible || !pageVisible || reducedMotion) return
+      lastTimestamp = performance.now()
+      frame = requestAnimationFrame(renderFrame)
+    }
+
+    const sync = () => {
+      if (visible && pageVisible) startLoop()
+      else stopLoop()
+    }
+
+    const startIntro = () => {
+      if (introStarted || particles.length === 0 || reducedMotion) return
+      introStarted = true
+      progress = 0
+      physics = false
+      introAnimation?.stop()
+      introAnimation = animate(0, 1, {
+        duration: INTRO_DURATION,
+        ease: INTRO_EASE,
+        onUpdate: (value: number) => {
+          progress = value
+        },
+        onComplete: () => {
+          progress = 1
+          physics = true
+        },
+      })
+      startLoop()
+    }
+
     const updatePointer = (event: PointerEvent) => {
       const bounds = slot.getBoundingClientRect()
       if (bounds.width === 0 || bounds.height === 0) return
-
       pointer.x = event.clientX - bounds.left
       pointer.y = event.clientY - bounds.top
       pointer.active = true
     }
 
     const onPointerMove = (event: PointerEvent) => {
-      if (reducedMotion) return
+      if (!physics || reducedMotion) return
       updatePointer(event)
     }
 
+    const onPointerLeave = () => {
+      pointer.active = false
+    }
+
     const onPointerDown = (event: PointerEvent) => {
-      if (reducedMotion) return
+      if (!physics || reducedMotion) return
       updatePointer(event)
 
       for (const particle of particles) {
         const dx = particle.x - pointer.x
         const dy = particle.y - pointer.y
         const distance = Math.hypot(dx, dy)
-        if (distance < 0.0001 || distance >= BURST_RADIUS) continue
+        if (distance < 0.0001) continue
 
-        const force = (1 - distance / BURST_RADIUS) * BURST_FORCE
-        particle.vx += (dx / distance) * force
-        particle.vy += (dy / distance) * force
+        const influence = distance < BURST_RADIUS ? 1 - distance / BURST_RADIUS : 0.15
+        particle.vx += (dx / distance) * CLICK_BURST * influence
+        particle.vy += (dy / distance) * CLICK_BURST * influence
       }
-    }
-
-    const onPointerEnd = () => {
-      pointer.active = false
     }
 
     const onVisibilityChange = () => {
@@ -401,38 +551,41 @@ export function TuxParticles({
 
     const start = async () => {
       try {
-        image = await loadImage(src)
+        sourceImage = await loadImage(src)
         if (cancelled) return
 
+        const sample = extractSourceDots(sourceImage, invert)
+        sourceDots = sample.dots
+        classificationCanvas = sample.classificationCanvas
         resize()
-        rebuildTargets()
-        ready = true
-        renderOnce()
 
-        resizeObserver = new ResizeObserver(() => resize())
+        resizeObserver = new ResizeObserver(resize)
         resizeObserver.observe(slot)
 
         screenObserver = new IntersectionObserver(
           ([entry]) => {
             visible = entry?.isIntersecting ?? false
+            if (visible && !reducedMotion) startIntro()
             sync()
           },
           { rootMargin: '80px' },
         )
         screenObserver.observe(slot)
 
-        if (!reducedMotion) {
-          slot.addEventListener('pointermove', onPointerMove, { passive: true })
-          slot.addEventListener('pointerdown', onPointerDown, { passive: true })
-          slot.addEventListener('pointerup', onPointerEnd, { passive: true })
-          slot.addEventListener('pointerleave', onPointerEnd, { passive: true })
-          slot.addEventListener('pointercancel', onPointerEnd, { passive: true })
-        }
-
         document.addEventListener('visibilitychange', onVisibilityChange)
-        sync()
+
+        if (reducedMotion) {
+          progress = 1
+          physics = false
+          renderOnce()
+        } else {
+          slot.addEventListener('pointermove', onPointerMove, { passive: true })
+          slot.addEventListener('pointerleave', onPointerLeave, { passive: true })
+          slot.addEventListener('pointerdown', onPointerDown, { passive: true })
+          slot.addEventListener('pointercancel', onPointerLeave, { passive: true })
+        }
       } catch {
-        // Keep the hero stable if the source image cannot be loaded.
+        // Keep the hero stable if the source cannot be decoded.
       }
     }
 
@@ -447,19 +600,13 @@ export function TuxParticles({
       screenObserver?.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)
       slot.removeEventListener('pointermove', onPointerMove)
+      slot.removeEventListener('pointerleave', onPointerLeave)
       slot.removeEventListener('pointerdown', onPointerDown)
-      slot.removeEventListener('pointerup', onPointerEnd)
-      slot.removeEventListener('pointerleave', onPointerEnd)
-      slot.removeEventListener('pointercancel', onPointerEnd)
+      slot.removeEventListener('pointercancel', onPointerLeave)
       particles = []
+      sourceDots = []
     }
-  }, [src, particleCount, repelRadius, color, reducedMotion])
+  }, [src, color, repelRadius, invert, debug, reducedMotion])
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className="tux-particles-canvas"
-      aria-hidden="true"
-    />
-  )
+  return <canvas ref={canvasRef} className="tux-particles-canvas" aria-hidden="true" />
 }
