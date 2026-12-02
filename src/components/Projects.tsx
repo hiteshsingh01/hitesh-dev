@@ -45,7 +45,7 @@ export function Projects() {
         </div>
       </article>
 
-      <ul className="project-grid">
+      <ul className="project-grid projects-grid">
         {cardProjects.map((repo, index) => (
           <li key={repo.name}>
             <a

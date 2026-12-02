@@ -4,24 +4,10 @@ import { ArrowUpRightIcon, GitHubIcon } from './components/Icons'
 import { Projects } from './components/Projects'
 import { SectionHeader } from './components/SectionHeader'
 import { Stack } from './components/Stack'
-import { about, contacts, focus, stats } from './data/content'
-
-function AboutStatement() {
-  const [before, ...rest] = about.split('Zentek Infosoft')
-
-  if (rest.length === 0) return <>{about}</>
-
-  return (
-    <>
-      {before}
-      <span className="accent-text">Zentek Infosoft</span>
-      {rest.join('Zentek Infosoft')}
-    </>
-  )
-}
+import { contacts, focus } from './data/content'
 
 const navItems = [
-  { href: '#about', label: 'about' },
+  { href: '#top', label: 'about' },
   { href: '#focus', label: 'focus' },
   { href: '#projects', label: 'projects' },
   { href: '#stack', label: 'stack' },
@@ -43,7 +29,7 @@ function App() {
       </div>
 
       <header className="nav-shell">
-        <div className="nav-inner">
+        <div className="nav-inner container">
           <a className="nav-brand" href="#top">
             hitesh@dev:<span className="nav-brand-mark">~$</span>
           </a>
@@ -72,52 +58,24 @@ function App() {
       <main id="main" tabIndex={-1}>
         <Hero />
 
-        <section
-          id="about"
-          className="section section-about"
-          aria-labelledby="about-heading"
-        >
-          <div className="about-row">
-            <h2 id="about-heading" className="section-label about-label">
-              <span className="accent">01</span> / about
-            </h2>
-
-            <div className="about-body">
-              <p className="about-statement">
-                <AboutStatement />
-              </p>
-
-              <ul className="stats" aria-label="At a glance">
-                {stats.map((stat) => (
-                  <li className="stat-card glass card-hover" key={stat.value}>
-                    <span className="stat-value">{stat.value}</span>
-                    <p className="stat-detail">{stat.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
         <section id="focus" className="section" aria-labelledby="focus-heading">
-          <SectionHeader
-            sectionId="focus"
-            index="02"
-            label="focus"
-            title="Where I do the work."
-          />
+          <div className="container">
+            <SectionHeader
+              sectionId="focus"
+              index="01"
+              label="focus"
+              title="What I work on."
+            />
 
-          <ul className="focus-grid">
-            {focus.map((item, index) => (
-              <li className="focus-card glass card-hover" key={item.area}>
-                <span className="focus-index">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <h3 className="focus-area">{item.area}</h3>
-                <p className="focus-detail">{item.detail}</p>
-              </li>
-            ))}
-          </ul>
+            <ul className="focus-grid">
+              {focus.map((item) => (
+                <li className="focus-card glass card-hover" key={item.area}>
+                  <h3 className="focus-area">{item.area}</h3>
+                  <p className="focus-detail">{item.detail}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section
@@ -125,23 +83,31 @@ function App() {
           className="section"
           aria-labelledby="projects-heading"
         >
-          <SectionHeader
-            sectionId="projects"
-            index="03"
-            label="projects"
-            title="Things I've built."
-          />
-          <Projects />
+          <div className="container">
+            <SectionHeader
+              sectionId="projects"
+              index="02"
+              label="projects"
+              title="What I've built."
+            />
+            <Projects />
+          </div>
         </section>
 
-        <section id="stack" className="section" aria-labelledby="stack-heading">
-          <SectionHeader
-            sectionId="stack"
-            index="04"
-            label="stack"
-            title="The toolbox."
-          />
-          <Stack />
+        <section
+          id="stack"
+          className="section section-stack"
+          aria-labelledby="stack-heading"
+        >
+          <div className="container">
+            <SectionHeader
+              sectionId="stack"
+              index="03"
+              label="stack"
+              title="Platform layers."
+            />
+            <Stack />
+          </div>
         </section>
 
         <section
@@ -149,39 +115,48 @@ function App() {
           className="section section-contact"
           aria-labelledby="contact-heading"
         >
-          <SectionHeader
-            sectionId="contact"
-            index="05"
-            label="contact"
-            title="Get in touch."
-            className="is-contact"
-          />
+          <div className="container">
+            <SectionHeader
+              sectionId="contact"
+              index="04"
+              label="contact"
+              title={
+                <>
+                  Get in <span className="accent-text">touch</span>.
+                </>
+              }
+              className="is-contact"
+            />
 
-          <div className="contact-links">
-            {contacts.map((contact) => (
-              <a
-                className="contact-link glass card-hover"
-                href={contact.href}
-                key={contact.label}
-                {...(contact.external
-                  ? { target: '_blank', rel: 'noopener noreferrer' }
-                  : {})}
-              >
-                <span className="contact-label">{contact.label}</span>
-                <span className="contact-value">{contact.text}</span>
-                <ArrowUpRightIcon className="contact-arrow" />
-              </a>
-            ))}
+            <div className="contact-links">
+              {contacts.map((contact) => (
+                <a
+                  className="contact-link glass"
+                  href={contact.href}
+                  key={contact.label}
+                  {...(contact.external
+                    ? { target: '_blank', rel: 'noopener noreferrer' }
+                    : {})}
+                >
+                  {contact.external ? `${contact.label} ↗` : contact.text}
+                  {contact.external && (
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  )}
+                </a>
+              ))}
+            </div>
           </div>
         </section>
       </main>
 
       <footer className="site-footer">
-        <p className="footer-exit">
-          <span className="accent">$</span> exit
-          <BlinkingCursor />
-        </p>
-        <p className="footer-meta">© 2026 Hitesh Singh · DevOps Engineer, Jaipur</p>
+        <div className="container">
+          <p className="footer-meta">© 2026 Hitesh Singh</p>
+          <p className="footer-exit">
+            <span className="accent">$</span> exit 0
+            <BlinkingCursor />
+          </p>
+        </div>
       </footer>
     </div>
   )

@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
+
 type SectionHeaderProps = {
   sectionId: string
   index: string
   label: string
-  title: string
+  title: ReactNode
   className?: string
 }
 

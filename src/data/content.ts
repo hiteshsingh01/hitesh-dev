@@ -42,18 +42,18 @@ export const focus = [
 ] as const
 
 export const stack = [
-  { label: 'cloud', value: 'AWS, Azure, GCP' },
-  { label: 'containers', value: 'Docker, Kubernetes, Helm' },
+  { label: 'observability', value: 'Prometheus, Grafana, CloudWatch' },
   {
     label: 'ci/cd',
     value: 'Azure DevOps, GitHub Actions, Jenkins, Bitbucket Pipelines',
   },
+  { label: 'containers', value: 'Docker, Kubernetes, Helm' },
   { label: 'iac', value: 'Terraform, Ansible' },
+  { label: 'cloud', value: 'AWS, Azure, GCP' },
   {
     label: 'data',
     value: 'PostgreSQL, MySQL, MongoDB, Redis, RabbitMQ, Kafka',
   },
-  { label: 'observability', value: 'Prometheus, Grafana, CloudWatch' },
   { label: 'systems', value: 'Linux, Nginx, Apache, Git, SSL/TLS' },
 ] as const
 
@@ -134,15 +134,4 @@ export const logoStages = [
   'deploy',
   'operate',
   'monitor',
-] as const
-
-export const stackFilters = [
-  'all',
-  'cloud',
-  'containers',
-  'ci/cd',
-  'iac',
-  'data',
-  'observability',
-  'systems',
 ] as const
