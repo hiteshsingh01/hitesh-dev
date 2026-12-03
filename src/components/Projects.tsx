@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { featured, pipelineStages } from '../data/content'
 import { repoData } from '../data/repos'
 import { ArrowRightIcon, ArrowUpRightIcon } from './Icons'
@@ -8,7 +9,10 @@ export function Projects() {
 
   return (
     <>
-      <article className="featured-card glass card-hover projects-featured">
+      <article
+        className="featured-card glass card-hover projects-featured"
+        data-reveal
+      >
         <div className="featured-content">
           <h3>{featured.title}</h3>
           <p>{featured.description}</p>
@@ -53,6 +57,10 @@ export function Projects() {
               href={repo.url}
               target="_blank"
               rel="noopener noreferrer"
+              data-reveal
+              style={
+                { '--reveal-delay': `${index * 70}ms` } as CSSProperties
+              }
             >
               <span className="project-meta">
                 <span>{String(index + 1).padStart(2, '0')}</span>
@@ -70,7 +78,7 @@ export function Projects() {
       </ul>
 
       {moreProjects.length > 0 ? (
-        <p className="projects-more">
+        <p className="projects-more" data-reveal>
           <span className="projects-more-label">also on github</span>
           {moreProjects.map((repo, index) => (
             <span className="projects-more-item" key={repo.name}>
@@ -96,7 +104,7 @@ export function Projects() {
         </p>
       ) : null}
 
-      <p className="projects-footer">
+      <p className="projects-footer" data-reveal>
         <a
           className="inline-link"
           href="https://github.com/hiteshsingh01?tab=repositories"

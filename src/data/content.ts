@@ -78,60 +78,10 @@ export const contacts = [
   },
 ] as const
 
-export const stats = [
-  {
-    value: '2025',
-    detail: 'joined Zentek Infosoft',
-  },
-  {
-    value: 'RHCSA',
-    detail: 'Red Hat certified',
-  },
-  {
-    value: 'B.Tech',
-    detail: 'CSE · Arya College · 2021–2025',
-  },
-] as const
-
-export const heroBadges = [
-  'RHCSA',
-  'Zentek Infosoft',
-  'B.Tech CSE',
-] as const
-
-export const heroLinks = [
-  {
-    label: 'GitHub',
-    href: 'https://github.com/hiteshsingh01',
-    external: true,
-  },
-  {
-    label: 'LinkedIn',
-    href: 'https://www.linkedin.com/in/hiteshsingh01',
-    external: true,
-  },
-  {
-    label: 'email',
-    href: 'mailto:hiteshsingh2k4@gmail.com',
-    external: false,
-  },
-] as const
-
 export const pipelineStages = [
   'dev',
   'approval',
   'staging',
   'approval',
   'production',
-] as const
-
-export const logoStages = [
-  'plan',
-  'code',
-  'build',
-  'test',
-  'release',
-  'deploy',
-  'operate',
-  'monitor',
 ] as const

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { BlinkingCursor } from './components/BlinkingCursor'
 import { Hero } from './components/Hero'
 import { ArrowUpRightIcon, GitHubIcon } from './components/Icons'
@@ -5,6 +6,8 @@ import { Projects } from './components/Projects'
 import { SectionHeader } from './components/SectionHeader'
 import { Stack } from './components/Stack'
 import { contacts, focus } from './data/content'
+import { useActiveSection } from './hooks/useActiveSection'
+import { useReveal } from './hooks/useReveal'
 
 const navItems = [
   { href: '#top', label: 'about' },
@@ -15,6 +18,9 @@ const navItems = [
 ] as const
 
 function App() {
+  const activeSection = useActiveSection()
+  useReveal()
+
   return (
     <div className="site">
       <a className="skip-link" href="#main">
@@ -36,7 +42,13 @@ function App() {
 
           <nav className="nav-links" aria-label="Primary">
             {navItems.map((item) => (
-              <a href={item.href} key={item.href}>
+              <a
+                href={item.href}
+                key={item.href}
+                aria-current={
+                  activeSection === item.href.slice(1) ? 'location' : undefined
+                }
+              >
                 {item.label}
               </a>
             ))}
@@ -45,6 +57,7 @@ function App() {
               href="https://github.com/hiteshsingh01"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="GitHub profile (opens in a new tab)"
             >
               <GitHubIcon />
               <span>GitHub</span>
@@ -68,8 +81,15 @@ function App() {
             />
 
             <ul className="focus-grid">
-              {focus.map((item) => (
-                <li className="focus-card glass card-hover" key={item.area}>
+              {focus.map((item, index) => (
+                <li
+                  className="focus-card glass card-hover"
+                  key={item.area}
+                  data-reveal
+                  style={
+                    { '--reveal-delay': `${index * 60}ms` } as CSSProperties
+                  }
+                >
                   <h3 className="focus-area">{item.area}</h3>
                   <p className="focus-detail">{item.detail}</p>
                 </li>
@@ -129,11 +149,15 @@ function App() {
             />
 
             <div className="contact-links">
-              {contacts.map((contact) => (
+              {contacts.map((contact, index) => (
                 <a
                   className="contact-link glass"
                   href={contact.href}
                   key={contact.label}
+                  data-reveal
+                  style={
+                    { '--reveal-delay': `${index * 70}ms` } as CSSProperties
+                  }
                   {...(contact.external
                     ? { target: '_blank', rel: 'noopener noreferrer' }
                     : {})}

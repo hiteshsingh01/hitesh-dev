@@ -16,7 +16,7 @@ export function SectionHeader({
   className = '',
 }: SectionHeaderProps) {
   return (
-    <div className={`section-head ${className}`.trim()}>
+    <div className={`section-head ${className}`.trim()} data-reveal>
       <p className="section-label">
         <span className="accent">{index}</span> / {label}
       </p>

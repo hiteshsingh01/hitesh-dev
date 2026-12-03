@@ -25,3 +25,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Deploy/test output
+.vercel
+.netlify
+.wrangler
+coverage
+test-results
+playwright-report

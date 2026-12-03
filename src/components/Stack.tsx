@@ -1,10 +1,16 @@
+import type { CSSProperties } from 'react'
 import { stack } from '../data/content'
 
 export function Stack() {
   return (
     <ol className="stack-layers">
-      {stack.map((group) => (
-        <li className="stack-layer glass" key={group.label}>
+      {stack.map((group, index) => (
+        <li
+          className="stack-layer glass"
+          key={group.label}
+          data-reveal
+          style={{ '--reveal-delay': `${index * 45}ms` } as CSSProperties}
+        >
           <h3 className="stack-layer-label">{group.label}</h3>
 
           <ul className="stack-layer-items">

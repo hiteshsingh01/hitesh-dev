@@ -56,7 +56,12 @@ export function Hero() {
           </div>
         </div>
 
-        <div id="tux-slot" className="tux-particles-slot">
+        <div
+          id="tux-slot"
+          className="tux-particles-slot"
+          role="img"
+          aria-label="Animated particle illustration of Tux, the Linux mascot"
+        >
           <TuxParticles
             src={`${import.meta.env.BASE_URL}linuxlogo.png`}
             repelRadius={90}

@@ -116,7 +116,11 @@ async function loadImage(src: string) {
   return image
 }
 
-function extractSourceDots(image: HTMLImageElement, invert: boolean): TuxSample {
+function extractSourceDots(
+  image: HTMLImageElement,
+  invert: boolean,
+  debug: boolean,
+): TuxSample {
   const sourceWidth = Math.max(1, image.naturalWidth)
   const sourceHeight = Math.max(1, image.naturalHeight)
   const source = document.createElement('canvas')
@@ -208,11 +212,12 @@ function extractSourceDots(image: HTMLImageElement, invert: boolean): TuxSample 
     0,
     0,
   )
-  console.log('[TuxParticles] classification', JSON.stringify({
-    ink,
-    interiorWhite,
-    background: backgroundCount,
-  }))
+  if (debug) {
+    console.log(
+      '[TuxParticles] classification',
+      JSON.stringify({ ink, interiorWhite, background: backgroundCount }),
+    )
+  }
 
   for (let y = 0; y < sourceHeight; y += SAMPLE_STEP) {
     for (let x = 0; x < sourceWidth; x += SAMPLE_STEP) {
@@ -316,7 +321,14 @@ export function TuxParticles({
     let resizeObserver: ResizeObserver | undefined
     let screenObserver: IntersectionObserver | undefined
     let introStarted = false
-    const debugMode = debug || new URLSearchParams(window.location.search).get('debug') === '1'
+    let lastLoggedCount = -1
+    let debugSourceWidth = 1
+    let debugSourceHeight = 1
+    let debugOriginX = 0
+    let debugOriginY = 0
+    let debugScale = 1
+    const debugMode =
+      debug || new URLSearchParams(window.location.search).get('debug') === '1'
 
     const stopLoop = () => {
       if (frame !== null) cancelAnimationFrame(frame)
@@ -329,7 +341,17 @@ export function TuxParticles({
       context.clearRect(0, 0, width, height)
 
       if (debugMode && classificationCanvas) {
-        context.drawImage(classificationCanvas, 0, 0, width, height)
+        context.drawImage(
+          classificationCanvas,
+          0,
+          0,
+          debugSourceWidth,
+          debugSourceHeight,
+          debugOriginX,
+          debugOriginY,
+          debugSourceWidth * debugScale,
+          debugSourceHeight * debugScale,
+        )
         context.globalAlpha = 1
         return
       }
@@ -401,6 +423,11 @@ export function TuxParticles({
       const drawHeight = sourceHeight * scale
       const originX = paddingX + (availableWidth - drawWidth) / 2 - minX * scale
       const originY = paddingY + (availableHeight - drawHeight) / 2 - minY * scale
+      debugSourceWidth = Math.max(1, sourceImage.naturalWidth)
+      debugSourceHeight = Math.max(1, sourceImage.naturalHeight)
+      debugOriginX = originX
+      debugOriginY = originY
+      debugScale = scale
       const maxDistance = Math.hypot(width / 2, height / 2) || 1
       const previous = particles
       const random = seededRandom(0x484f4d45 + dots.length + width + height)
@@ -428,7 +455,10 @@ export function TuxParticles({
         }
       })
 
-      console.log('[TuxParticles] particle count', particles.length)
+      if (particles.length !== lastLoggedCount) {
+        lastLoggedCount = particles.length
+        console.log('[TuxParticles] particle count', particles.length)
+      }
     }
 
     const resize = () => {
@@ -520,7 +550,7 @@ export function TuxParticles({
     }
 
     const onPointerMove = (event: PointerEvent) => {
-      if (!physics || reducedMotion) return
+      if (!physics || reducedMotion || event.pointerType === 'touch') return
       updatePointer(event)
     }
 
@@ -554,13 +584,20 @@ export function TuxParticles({
         sourceImage = await loadImage(src)
         if (cancelled) return
 
-        const sample = extractSourceDots(sourceImage, invert)
+        const sample = extractSourceDots(sourceImage, invert, debugMode)
         sourceDots = sample.dots
         classificationCanvas = sample.classificationCanvas
         resize()
 
         resizeObserver = new ResizeObserver(resize)
         resizeObserver.observe(slot)
+
+        if (debugMode) {
+          progress = 1
+          physics = false
+          renderOnce()
+          return
+        }
 
         screenObserver = new IntersectionObserver(
           ([entry]) => {

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <title>404 — command not found | hitesh@dev</title>
+    <link rel="icon" type="image/svg+xml" href="%SITE_URL%/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0b0c;
+        --text: #d4d4d4;
+        --dim: #8a8a8a;
+        --accent: #33c482;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        display: grid;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 24px;
+        place-items: center;
+        background:
+          radial-gradient(
+            circle at 82% 12%,
+            rgba(0, 211, 148, 0.16),
+            transparent 42%
+          ),
+          var(--bg);
+        color: var(--text);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        line-height: 1.7;
+      }
+
+      main {
+        width: min(100%, 640px);
+        padding: clamp(24px, 5vw, 48px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.04);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .prompt {
+        color: var(--dim);
+        font-size: 13px;
+      }
+
+      .accent {
+        color: var(--accent);
+      }
+
+      h1 {
+        margin: 18px 0 10px;
+        color: #f2f2f2;
+        font-size: clamp(32px, 7vw, 56px);
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+      }
+
+      .detail {
+        color: var(--dim);
+        font-size: 14px;
+      }
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: 24px;
+        padding: 0 18px;
+        border: 1px solid rgba(51, 196, 130, 0.45);
+        border-radius: 10px;
+        color: #f5f5f5;
+        font-size: 14px;
+        text-decoration: none;
+        transition:
+          background-color 160ms ease,
+          border-color 160ms ease;
+      }
+
+      a:hover,
+      a:focus-visible {
+        border-color: var(--accent);
+        background: rgba(51, 196, 130, 0.12);
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .cursor {
+        display: inline-block;
+        width: 0.55em;
+        height: 1.05em;
+        margin-left: 0.3em;
+        transform: translateY(0.12em);
+        background: var(--accent);
+        animation: blink 1.1s steps(1) infinite;
+      }
+
+      @keyframes blink {
+        0%,
+        49% {
+          opacity: 1;
+        }
+
+        50%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cursor {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="prompt"><span class="accent">$</span> cd /requested-page</p>
+      <h1>404: command not found</h1>
+      <p class="detail">
+        That path does not exist. It may have moved, or the URL has a typo.
+      </p>
+      <p class="prompt">
+        <span class="accent">$</span> cd ~/portfolio<span
+          class="cursor"
+          aria-hidden="true"
+        ></span>
+      </p>
+      <a href="%SITE_URL%/">return home <span aria-hidden="true">↗</span></a>
+    </main>
+  </body>
+</html>
