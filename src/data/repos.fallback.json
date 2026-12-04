@@ -3,12 +3,6 @@
   "total": 37,
   "repos": [
     {
-      "name": "3d_portfolio",
-      "description": "Portfolio",
-      "language": "JavaScript",
-      "url": "https://github.com/hiteshsingh01/3d_portfolio"
-    },
-    {
       "name": "Weather",
       "description": "Weather Checker",
       "language": "HTML",
@@ -25,6 +19,18 @@
       "description": "Calculator",
       "language": "HTML",
       "url": "https://github.com/hiteshsingh01/Internpe"
+    },
+    {
+      "name": "ecommerce-website",
+      "description": "Ecommerce Website",
+      "language": "HTML",
+      "url": "https://github.com/hiteshsingh01/ecommerce-website"
+    },
+    {
+      "name": "Connect-Four-Game",
+      "description": "Connect-Four-Game",
+      "language": "JavaScript",
+      "url": "https://github.com/hiteshsingh01/Connect-Four-Game"
     }
   ]
 }
