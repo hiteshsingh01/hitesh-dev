@@ -29,7 +29,6 @@ interface Particle extends SourceDot {
   vx: number
   vy: number
   delay: number
-  phase: number
 }
 
 interface PointerState {
@@ -60,7 +59,8 @@ const DAMPING = 0.85
 const REPEL_FORCE = 4
 const CLICK_BURST = 12
 const BURST_RADIUS = 90
-const IDLE_AMPLITUDE = 0.4
+const SETTLE_DISTANCE = 0.05
+const SETTLE_SPEED = 0.05
 const PADDING_RATIO = 0.08
 const MAX_PARTICLES_DESKTOP = 6000
 const MAX_PARTICLES_MOBILE = 2500
@@ -308,10 +308,9 @@ export function TuxParticles({
     let width = 1
     let height = 1
     let dpr = 1
-    let time = 0
-    let lastTimestamp = 0
     let progress = 0
     let physics = false
+    let introRunning = false
     let visible = false
     let pageVisible = !document.hidden
     let destroyed = false
@@ -369,9 +368,8 @@ export function TuxParticles({
           let alpha: number
 
           if (physics && !reducedMotion) {
-            const idlePhase = time + particle.phase
-            drawX = particle.x + Math.sin(idlePhase) * IDLE_AMPLITUDE
-            drawY = particle.y + Math.cos(idlePhase * 0.93) * IDLE_AMPLITUDE
+            drawX = particle.x
+            drawY = particle.y
             alpha = particle.alpha
           } else if (reducedMotion || physics) {
             drawX = particle.homeX
@@ -439,19 +437,22 @@ export function TuxParticles({
         const startX = width / 2 + (random() - 0.5) * width * 3
         const startY = height / 2 + (random() - 0.5) * height * 3
         const distanceFromCentre = Math.hypot(homeX - width / 2, homeY - height / 2)
+        // Keep any live pointer displacement relative to the new home so a
+        // resize does not restart the spring after the logo has settled.
+        const displacementX = physics && old ? old.x - old.homeX : 0
+        const displacementY = physics && old ? old.y - old.homeY : 0
 
         return {
           ...dot,
           homeX,
           homeY,
-          x: physics ? old?.x ?? homeX : old?.x ?? startX,
-          y: physics ? old?.y ?? homeY : old?.y ?? startY,
+          x: physics ? homeX + displacementX : old?.x ?? startX,
+          y: physics ? homeY + displacementY : old?.y ?? startY,
           startX: old?.startX ?? startX,
           startY: old?.startY ?? startY,
           vx: 0,
           vy: 0,
           delay: PARTICLE_DELAY * (distanceFromCentre / maxDistance) + random() * RANDOM_DELAY,
-          phase: random() * Math.PI * 2,
         }
       })
 
@@ -474,12 +475,35 @@ export function TuxParticles({
       renderOnce()
     }
 
-    const renderFrame = (timestamp: number) => {
-      if (destroyed) return
+    const settleParticles = () => {
+      for (const particle of particles) {
+        particle.x = particle.homeX
+        particle.y = particle.homeY
+        particle.vx = 0
+        particle.vy = 0
+      }
+    }
 
-      const delta = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000 || 0.016))
-      lastTimestamp = timestamp
-      time += delta
+    const isSettled = () => {
+      if (introRunning || pointer.active) return false
+      if (!physics || reducedMotion) return true
+
+      for (const particle of particles) {
+        if (
+          Math.abs(particle.x - particle.homeX) > SETTLE_DISTANCE ||
+          Math.abs(particle.y - particle.homeY) > SETTLE_DISTANCE ||
+          Math.abs(particle.vx) > SETTLE_SPEED ||
+          Math.abs(particle.vy) > SETTLE_SPEED
+        ) {
+          return false
+        }
+      }
+
+      return true
+    }
+
+    const renderFrame = () => {
+      if (destroyed) return
 
       if (physics && !reducedMotion) {
         for (const particle of particles) {
@@ -501,9 +525,12 @@ export function TuxParticles({
         }
       }
 
+      const settled = isSettled()
+      if (settled) settleParticles()
+
       renderOnce()
 
-      if (visible && pageVisible && !destroyed) {
+      if (visible && pageVisible && !destroyed && !settled) {
         frame = requestAnimationFrame(renderFrame)
       } else {
         frame = null
@@ -512,7 +539,12 @@ export function TuxParticles({
 
     const startLoop = () => {
       if (frame !== null || destroyed || !visible || !pageVisible || reducedMotion) return
-      lastTimestamp = performance.now()
+      if (isSettled()) {
+        // The intro can finish while the slot is off-screen or hidden; draw the
+        // final frame when it comes back instead of leaving a stale intro frame.
+        renderOnce()
+        return
+      }
       frame = requestAnimationFrame(renderFrame)
     }
 
@@ -522,10 +554,13 @@ export function TuxParticles({
     }
 
     const startIntro = () => {
+      // One-shot: this flag lives for the whole effect, so scrolling the hero
+      // out and back in (or resizing) cannot replay the assembly.
       if (introStarted || particles.length === 0 || reducedMotion) return
       introStarted = true
       progress = 0
       physics = false
+      introRunning = true
       introAnimation?.stop()
       introAnimation = animate(0, 1, {
         duration: INTRO_DURATION,
@@ -535,7 +570,14 @@ export function TuxParticles({
         },
         onComplete: () => {
           progress = 1
+          // The intro drew from startX/startY; move the live physics state to
+          // the same final frame so the spring does not replay the assembly.
+          settleParticles()
           physics = true
+          introRunning = false
+          // Paint the exact final frame immediately, even if the loop was
+          // paused (hidden tab / off-screen slot), then leave it untouched.
+          renderOnce()
         },
       })
       startLoop()
@@ -552,10 +594,12 @@ export function TuxParticles({
     const onPointerMove = (event: PointerEvent) => {
       if (!physics || reducedMotion || event.pointerType === 'touch') return
       updatePointer(event)
+      startLoop()
     }
 
     const onPointerLeave = () => {
       pointer.active = false
+      startLoop()
     }
 
     const onPointerDown = (event: PointerEvent) => {
@@ -572,6 +616,7 @@ export function TuxParticles({
         particle.vx += (dx / distance) * CLICK_BURST * influence
         particle.vy += (dy / distance) * CLICK_BURST * influence
       }
+      startLoop()
     }
 
     const onVisibilityChange = () => {

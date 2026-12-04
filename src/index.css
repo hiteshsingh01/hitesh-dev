@@ -89,7 +89,7 @@
     max-width: 100%;
     margin: 0;
     padding: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--bg);
     scroll-behavior: smooth;
     scroll-padding-top: 90px;
@@ -103,7 +103,7 @@
     max-width: 100%;
     margin: 0;
     padding: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-mono);
@@ -226,7 +226,7 @@
   position: absolute;
   border-radius: 50%;
   background: radial-gradient(circle, var(--accent) 0%, transparent 68%);
-  filter: blur(40px);
+  filter: blur(46px);
   pointer-events: none;
 }
 
@@ -237,8 +237,8 @@
   height: 62vw;
   min-width: 460px;
   min-height: 460px;
-  opacity: 0.16;
-  animation: glow-drift-a 26s ease-in-out infinite alternate;
+  opacity: 0.2;
+  animation: glow-drift-a 22s ease-in-out infinite alternate;
 }
 
 .glow-b {
@@ -248,8 +248,8 @@
   height: 48vw;
   min-width: 380px;
   min-height: 380px;
-  opacity: 0.1;
-  animation: glow-drift-b 32s ease-in-out infinite alternate;
+  opacity: 0.14;
+  animation: glow-drift-b 28s ease-in-out infinite alternate;
 }
 
 .glow-c {
@@ -259,7 +259,8 @@
   height: 54vw;
   min-width: 420px;
   min-height: 420px;
-  opacity: 0.08;
+  opacity: 0.12;
+  animation: glow-drift-c 30s ease-in-out infinite alternate;
 }
 
 @keyframes glow-drift-a {
@@ -279,6 +280,16 @@
 
   to {
     transform: translate3d(4vw, -3vh, 0) scale(1);
+  }
+}
+
+@keyframes glow-drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(-4vw, -4vh, 0) scale(1.08);
   }
 }
 
@@ -345,6 +356,65 @@
     0 0 0 1px rgba(0, 211, 148, 0.05);
 }
 
+.card-hover,
+.contact-link,
+.hero-cta,
+.github-pill,
+.project-open,
+.inline-link {
+  position: relative;
+}
+
+.card-hover::after,
+.contact-link::after,
+.hero-cta::after,
+.github-pill::after,
+.project-open::after,
+.inline-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 211, 148, 0.12),
+    transparent 72%
+  );
+  transform: scale(0.97);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.card-hover:hover::after,
+.card-hover:focus-visible::after,
+.contact-link:hover::after,
+.contact-link:focus-visible::after,
+.hero-cta:hover::after,
+.hero-cta:focus-visible::after,
+.github-pill:hover::after,
+.github-pill:focus-visible::after,
+.project-open:hover::after,
+.project-open:focus-visible::after,
+.inline-link:hover::after,
+.inline-link:focus-visible::after {
+  animation: hover-glow 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes hover-glow {
+  from {
+    opacity: 0.35;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 0.85;
+    transform: scale(1.02);
+  }
+}
+
 /* ------------------------------------------------------------------
    Skip link + navigation
    ------------------------------------------------------------------ */
@@ -376,20 +446,59 @@
   position: sticky;
   top: 0;
   z-index: 50;
+  overflow: hidden;
+  overflow: clip;
   border-bottom: 1px solid var(--hairline);
   background:
+    radial-gradient(
+      110% 180% at 12% -60%,
+      rgba(255, 255, 255, 0.16),
+      transparent 48%
+    ),
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.035),
-      rgba(255, 255, 255, 0.008) 45%,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.012) 48%,
       transparent
     ),
-    rgba(11, 11, 12, 0.62);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
+    rgba(11, 11, 12, 0.66);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 8px 24px rgba(0, 0, 0, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 10px 30px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(0, 211, 148, 0.04);
+}
+
+.nav-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.12) 44%,
+    rgba(255, 255, 255, 0.03) 52%,
+    transparent 70%
+  );
+  transform: translateX(-110%);
+}
+
+.nav-shell:hover::before,
+.nav-shell:focus-within::before {
+  animation: nav-sheen 950ms ease-out;
+}
+
+@keyframes nav-sheen {
+  from {
+    transform: translateX(-110%);
+  }
+
+  to {
+    transform: translateX(110%);
+  }
 }
 
 .nav-inner {
@@ -438,11 +547,15 @@
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
+  border-radius: 8px;
   color: var(--dim);
   font-size: 13px;
   line-height: 1.5;
   text-decoration: none;
-  transition: color 150ms ease;
+  transition:
+    color 150ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .nav-links a:not(.github-pill)::after {
@@ -456,6 +569,18 @@
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 180ms ease;
+}
+
+.nav-links a:not(.github-pill):hover,
+.nav-links a:not(.github-pill):focus-visible {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.09),
+    rgba(255, 255, 255, 0.015)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px rgba(0, 211, 148, 0.08);
 }
 
 .nav-links a:not(.github-pill):hover,
@@ -697,6 +822,69 @@
 .hero-copy .hero-intro {
   margin-top: 28px;
   font-size: clamp(22px, 2.6vw, 38px);
+}
+
+.hero-intro-word {
+  position: relative;
+}
+
+.hero-intro-highlight-word::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.55;
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.has-js .hero-intro-animated .hero-intro-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.has-js .hero-intro-animated .hero-intro-highlight-word::after {
+  transform: scaleX(0);
+}
+
+.has-js .hero-intro-animated.is-playing .hero-intro-word {
+  animation: hero-intro-word 350ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(180ms + var(--word-index) * 35ms) both;
+}
+
+.has-js .hero-intro-animated.is-playing .hero-intro-highlight-word::after {
+  animation: hero-intro-underline 420ms ease-out
+    calc(180ms + var(--underline-index) * 35ms) both;
+}
+
+.has-js .hero-intro-animated.is-same-line .hero-intro-highlight-first::after {
+  right: -0.3em;
+}
+
+@keyframes hero-intro-word {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-intro-underline {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
 }
 
 @keyframes hero-fade-in {
@@ -1150,13 +1338,60 @@
 }
 
 .stack-layer {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 28px;
   width: 100%;
   padding: 16px 22px;
+  overflow: hidden;
   border-radius: 12px;
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
+}
+
+.stack-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.14) 45%,
+    rgba(255, 255, 255, 0.04) 55%,
+    transparent 78%
+  );
+  transform: translateX(-120%);
+}
+
+.stack-layer:hover,
+.stack-layer:focus-within {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-hover);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 32px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(0, 211, 148, 0.07);
+}
+
+.stack-layer:hover::after,
+.stack-layer:focus-within::after {
+  animation: stack-sheen 900ms ease-out;
+}
+
+@keyframes stack-sheen {
+  from {
+    transform: translateX(-120%);
+  }
+
+  to {
+    transform: translateX(120%);
+  }
 }
 
 .stack-layer-label {
@@ -1188,6 +1423,14 @@
 
 .stack-layer-item {
   min-width: 0;
+  transition:
+    color 200ms ease,
+    transform 200ms ease;
+}
+
+.stack-layer-item:hover {
+  color: var(--accent);
+  transform: translateX(2px);
 }
 
 /* ------------------------------------------------------------------
@@ -1455,7 +1698,8 @@
   }
 
   .glow-a,
-  .glow-b {
+  .glow-b,
+  .glow-c {
     animation: none;
   }
 
@@ -1465,8 +1709,35 @@
   .inline-link,
   .contact-link,
   .hero-cta,
+  .stack-layer,
+  .stack-layer-item,
   .nav-links a,
   .nav-links a:not(.github-pill)::after {
+    transition: none;
+  }
+
+  .stack-layer:hover::after,
+  .stack-layer:focus-within::after,
+  .nav-shell:hover::before,
+  .nav-shell:focus-within::before {
+    animation: none;
+    opacity: 0;
+  }
+
+  .card-hover:hover::after,
+  .card-hover:focus-visible::after,
+  .contact-link:hover::after,
+  .contact-link:focus-visible::after,
+  .hero-cta:hover::after,
+  .hero-cta:focus-visible::after,
+  .github-pill:hover::after,
+  .github-pill:focus-visible::after,
+  .project-open:hover::after,
+  .project-open:focus-visible::after,
+  .inline-link:hover::after,
+  .inline-link:focus-visible::after {
+    animation: none;
+    opacity: 0.5;
     transition: none;
   }
 
@@ -1477,6 +1748,19 @@
     animation: none;
   }
 
+  .has-js .hero-intro-animated .hero-intro-word,
+  .has-js .hero-intro-animated.is-playing .hero-intro-word {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  .has-js .hero-intro-animated .hero-intro-highlight-word::after,
+  .has-js .hero-intro-animated.is-playing .hero-intro-highlight-word::after {
+    animation: none;
+    transform: scaleX(1);
+  }
+
   .card-hover:hover,
   .card-hover:focus-visible,
   .github-pill:hover,
@@ -1484,7 +1768,10 @@
   .contact-link:hover,
   .contact-link:focus-visible,
   .hero-cta:hover,
-  .hero-cta:focus-visible {
+  .hero-cta:focus-visible,
+  .stack-layer:hover,
+  .stack-layer:focus-within,
+  .stack-layer-item:hover {
     transform: none;
   }
 }

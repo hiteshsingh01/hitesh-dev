@@ -3,7 +3,8 @@ import { useEffect } from 'react'
 const REVEAL_SELECTOR = '[data-reveal]'
 
 /**
- * Reveals elements as they enter the viewport. The hidden state is only
+ * Reveals elements as they enter the viewport and hides them again when they
+ * leave, so the animation replays on every scroll. The hidden state is only
  * applied when JS is available (see `has-js` in main.tsx), so content stays
  * visible if scripts fail to load.
  */
@@ -22,9 +23,7 @@ export function useReveal() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          entry.target.classList.add('is-revealed')
-          observer.unobserve(entry.target)
+          entry.target.classList.toggle('is-revealed', entry.isIntersecting)
         }
       },
       { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
