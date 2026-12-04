@@ -20,6 +20,9 @@ const ORDER = [
   'Connect-Four-Game',
 ]
 
+// Throwaway/scratch repositories that should never be showcased.
+const EXCLUDE = /(^|[-_])(test|testing|demo|sandbox|tmp)([-_]|$)/i
+
 function toProject(repo) {
   return {
     name: repo.name,
@@ -61,7 +64,13 @@ async function main() {
       throw new Error('GitHub API returned an unexpected payload')
     }
 
-    const candidates = data.filter((repo) => !repo.fork && repo.name !== USER)
+    const candidates = data.filter(
+      (repo) =>
+        !repo.fork &&
+        !repo.archived &&
+        repo.name !== USER &&
+        !EXCLUDE.test(repo.name),
+    )
     const selected = []
     const selectedNames = new Set()
 

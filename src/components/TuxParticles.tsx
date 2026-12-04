@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { animate } from 'motion'
+import { useEffect, useRef } from 'react'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 
 type ParticleLayer = 'ink' | 'light'
 
@@ -51,7 +51,6 @@ const BACKGROUND_LUMINANCE = 200
 const INK_LUMINANCE = 110
 const LIGHT_PROBABILITY = 0.22
 const INTRO_DURATION = 2.2
-const INTRO_EASE = [0.22, 1, 0.36, 1] as const
 const PARTICLE_DELAY = 0.35
 const RANDOM_DELAY = 0.1
 const SPRING = 0.06
@@ -78,6 +77,27 @@ function easeOutCubic(value: number) {
   return 1 - (1 - value) ** 3
 }
 
+/** CSS-style cubic-bezier easing, solved by bisection (plenty for 60fps). */
+function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const curve = (a: number, b: number, t: number) =>
+    3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
+  return (x: number) => {
+    if (x <= 0) return 0
+    if (x >= 1) return 1
+    let low = 0
+    let high = 1
+    let t = x
+    for (let step = 0; step < 24; step += 1) {
+      t = (low + high) / 2
+      if (curve(x1, x2, t) < x) low = t
+      else high = t
+    }
+    return curve(y1, y2, t)
+  }
+}
+
+const introEase = cubicBezier(0.22, 1, 0.36, 1)
+
 function seededRandom(seed: number) {
   let value = seed >>> 0
   return () => {
@@ -91,21 +111,6 @@ function seededRandom(seed: number) {
 
 function luminance(red: number, green: number, blue: number) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-}
-
-function useReducedMotion() {
-  const [reducedMotion, setReducedMotion] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setReducedMotion(media.matches)
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [])
-
-  return reducedMotion
 }
 
 async function loadImage(src: string) {
@@ -291,6 +296,10 @@ export function TuxParticles({
 }: TuxParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reducedMotion = useReducedMotion()
+  // Colour changes (theme switches) repaint in place instead of re-running
+  // the whole effect, which would replay the intro.
+  const colorRef = useRef(color)
+  const repaintRef = useRef<(() => void) | undefined>(undefined)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -316,7 +325,7 @@ export function TuxParticles({
     let destroyed = false
     let cancelled = false
     let frame: number | null = null
-    let introAnimation: { stop: () => void } | undefined
+    let introStartedAt = 0
     let resizeObserver: ResizeObserver | undefined
     let screenObserver: IntersectionObserver | undefined
     let introStarted = false
@@ -356,7 +365,7 @@ export function TuxParticles({
       }
 
       if (particles.length === 0) return
-      context.fillStyle = color
+      context.fillStyle = colorRef.current
 
       for (const layer of ['ink', 'light'] as const) {
         context.globalAlpha = 1
@@ -456,7 +465,7 @@ export function TuxParticles({
         }
       })
 
-      if (particles.length !== lastLoggedCount) {
+      if (debugMode && particles.length !== lastLoggedCount) {
         lastLoggedCount = particles.length
         console.log('[TuxParticles] particle count', particles.length)
       }
@@ -504,6 +513,19 @@ export function TuxParticles({
 
     const renderFrame = () => {
       if (destroyed) return
+
+      if (introRunning) {
+        const elapsed = (performance.now() - introStartedAt) / (INTRO_DURATION * 1000)
+        progress = introEase(Math.min(1, elapsed))
+        if (elapsed >= 1) {
+          // The intro drew from startX/startY; move the live physics state to
+          // the same final frame so the spring does not replay the assembly.
+          progress = 1
+          settleParticles()
+          physics = true
+          introRunning = false
+        }
+      }
 
       if (physics && !reducedMotion) {
         for (const particle of particles) {
@@ -561,25 +583,9 @@ export function TuxParticles({
       progress = 0
       physics = false
       introRunning = true
-      introAnimation?.stop()
-      introAnimation = animate(0, 1, {
-        duration: INTRO_DURATION,
-        ease: INTRO_EASE,
-        onUpdate: (value: number) => {
-          progress = value
-        },
-        onComplete: () => {
-          progress = 1
-          // The intro drew from startX/startY; move the live physics state to
-          // the same final frame so the spring does not replay the assembly.
-          settleParticles()
-          physics = true
-          introRunning = false
-          // Paint the exact final frame immediately, even if the loop was
-          // paused (hidden tab / off-screen slot), then leave it untouched.
-          renderOnce()
-        },
-      })
+      // Time-based, so a paused loop (hidden tab / off-screen slot) resumes on
+      // the correct frame, or the final one if the intro already elapsed.
+      introStartedAt = performance.now()
       startLoop()
     }
 
@@ -671,13 +677,14 @@ export function TuxParticles({
       }
     }
 
+    repaintRef.current = renderOnce
     void start()
 
     return () => {
       cancelled = true
       destroyed = true
+      repaintRef.current = undefined
       stopLoop()
-      introAnimation?.stop()
       resizeObserver?.disconnect()
       screenObserver?.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -688,7 +695,12 @@ export function TuxParticles({
       particles = []
       sourceDots = []
     }
-  }, [src, color, repelRadius, invert, debug, reducedMotion])
+  }, [src, repelRadius, invert, debug, reducedMotion])
+
+  useEffect(() => {
+    colorRef.current = color
+    repaintRef.current?.()
+  }, [color])
 
   return <canvas ref={canvasRef} className="tux-particles-canvas" aria-hidden="true" />
 }

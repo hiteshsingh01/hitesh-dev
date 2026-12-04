@@ -1,18 +1,16 @@
 import { useEffect } from 'react'
 
-const REVEAL_SELECTOR = '[data-reveal]'
+const REVEAL_SELECTOR = '[data-reveal]:not(.is-revealed)'
 
 /**
- * Reveals elements as they enter the viewport and hides them again when they
- * leave, so the animation replays on every scroll. The hidden state is only
- * applied when JS is available (see `has-js` in main.tsx), so content stays
- * visible if scripts fail to load.
+ * Fades elements marked `data-reveal` in once as they enter the viewport.
+ * The hidden state only applies when JS is running (`has-js`, set in
+ * index.html), so content stays visible if scripts fail to load. Stagger with
+ * the `--reveal-delay` custom property.
  */
 export function useReveal() {
   useEffect(() => {
-    const elements = Array.from(
-      document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR),
-    )
+    const elements = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR))
     if (elements.length === 0) return
 
     if (!('IntersectionObserver' in window)) {
@@ -23,10 +21,12 @@ export function useReveal() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          entry.target.classList.toggle('is-revealed', entry.isIntersecting)
+          if (!entry.isIntersecting) continue
+          entry.target.classList.add('is-revealed')
+          observer.unobserve(entry.target)
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.06 },
     )
 
     for (const element of elements) observer.observe(element)

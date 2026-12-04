@@ -1,28 +1,33 @@
 import type { ReactNode } from 'react'
 
-type SectionHeaderProps = {
-  sectionId: string
+type SectionProps = Readonly<{
+  id: string
   index: string
-  label: string
+  eyebrow: string
   title: ReactNode
+  lead?: ReactNode
   className?: string
-}
+  children: ReactNode
+}>
 
-export function SectionHeader({
-  sectionId,
-  index,
-  label,
-  title,
-  className = '',
-}: SectionHeaderProps) {
+/** Page section with the shared numbered header (`01 / about`). */
+export function Section({ id, index, eyebrow, title, lead, className = '', children }: SectionProps) {
   return (
-    <div className={`section-head ${className}`.trim()} data-reveal>
-      <p className="section-label">
-        <span className="accent">{index}</span> / {label}
-      </p>
-      <h2 id={`${sectionId}-heading`} className="section-title">
-        {title}
-      </h2>
-    </div>
+    <section id={id} className={`section ${className}`.trim()} aria-labelledby={`${id}-heading`}>
+      <div className="container">
+        <header className="section-head" data-reveal>
+          <p className="eyebrow">
+            <span className="eyebrow-index">{index}</span>
+            <span className="eyebrow-rule" aria-hidden="true" />
+            {eyebrow}
+          </p>
+          <h2 id={`${id}-heading`} className="section-title">
+            {title}
+          </h2>
+          {lead ? <p className="section-lead">{lead}</p> : null}
+        </header>
+        {children}
+      </div>
+    </section>
   )
 }

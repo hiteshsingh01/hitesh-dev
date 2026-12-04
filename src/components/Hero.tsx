@@ -1,165 +1,103 @@
-import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { about, profile } from '../data/content'
-import { BlinkingCursor } from './BlinkingCursor'
+import { profile } from '../data/content'
+import { assetUrl } from '../lib/dom'
+import { useTheme } from '../lib/theme'
+import { ArrowRightIcon, DownloadIcon, MapPinIcon } from './Icons'
 import { TuxParticles } from './TuxParticles'
+import { BlinkingCursor, SocialLinks } from './ui'
 
-const [firstName, ...restOfName] = profile.name.split(' ')
-const surname = restOfName.join(' ')
+const PARTICLE_COLORS = { dark: '#cbd5e1', light: '#1e293b' } as const
 
-const ACCENT_PHRASE = 'Zentek Infosoft.'
-const [introBefore, introAfter] = about.split(ACCENT_PHRASE)
-const introBeforeWordCount = countWords(introBefore)
-
-function countWords(text: string) {
-  return text.split(/\s+/).filter(Boolean).length
-}
-
-type IntroWordsProps = {
-  text: string
-  startIndex: number
-  highlight?: boolean
-}
-
-function IntroWords({ text, startIndex, highlight = false }: IntroWordsProps) {
-  const tokens = text.split(/(\s+)/)
-  const isWord = (token: string) => token !== '' && !/^\s+$/.test(token)
-
-  return (
-    <>
-      {tokens.map((token, tokenIndex) => {
-        if (token === '') return null
-        if (!isWord(token)) return token
-
-        const wordIndex =
-          startIndex + tokens.slice(0, tokenIndex).filter(isWord).length
-        const isFirstHighlight = highlight && token === 'Zentek'
-        const isLastHighlight = highlight && token === 'Infosoft.'
-        const isHighlight = isFirstHighlight || isLastHighlight
-        const className = [
-          'hero-intro-word',
-          isHighlight && 'hero-intro-highlight-word',
-          isFirstHighlight && 'accent-text hero-intro-highlight-first',
-          isLastHighlight && 'hero-intro-highlight-last',
-        ]
-          .filter(Boolean)
-          .join(' ')
-
-        return (
-          <span
-            key={`${wordIndex}-${tokenIndex}`}
-            className={className}
-            style={
-              {
-                '--word-index': wordIndex,
-                '--underline-index': introBeforeWordCount,
-              } as CSSProperties
-            }
-          >
-            {isLastHighlight ? (
-              <>
-                <span className="accent-text">Infosoft</span>.
-              </>
-            ) : (
-              token
-            )}
-          </span>
-        )
-      })}
-    </>
-  )
-}
-
-function HeroIntro() {
-  const paragraphRef = useRef<HTMLParagraphElement>(null)
-
-  useEffect(() => {
-    const paragraph = paragraphRef.current
-    if (!paragraph) return
-
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const highlightWords = Array.from(
-      paragraph.querySelectorAll<HTMLElement>('.hero-intro-highlight-word'),
-    )
-
-    const updateLineState = () => {
-      if (highlightWords.length < 2) return
-      const tops = new Set(
-        highlightWords.map((word) => Math.round(word.getBoundingClientRect().top)),
-      )
-      paragraph.classList.toggle('is-same-line', tops.size === 1)
-    }
-
-    // Landing-page reveal plays once on load. Scrolling away never hides or
-    // restarts it; only the below-the-fold sections replay on scroll.
-    if (!motionQuery.matches) paragraph.classList.add('is-playing')
-
-    updateLineState()
-    const resizeObserver = new ResizeObserver(updateLineState)
-    resizeObserver.observe(paragraph)
-
-    return () => resizeObserver.disconnect()
-  }, [])
-
-  return (
-    <p
-      ref={paragraphRef}
-      className="about-statement hero-intro hero-intro-animated"
-      aria-label={about}
-    >
-      <IntroWords text={introBefore} startIndex={0} />
-      <IntroWords text={ACCENT_PHRASE} startIndex={introBeforeWordCount} highlight />
-      <IntroWords text={introAfter} startIndex={introBeforeWordCount + 2} />
-    </p>
-  )
-}
+/** Staggered on-load entrance; see `.enter` in index.css. */
+const enter = (order: number) => ({ '--i': order }) as CSSProperties
 
 export function Hero() {
+  const { resolved } = useTheme()
+
   return (
     <section id="top" className="hero" aria-labelledby="hero-heading">
-      <div className="hero-layout container">
+      <div className="container hero-grid">
         <div className="hero-copy">
-          <p className="section-label hero-metadata">
-            <span className="accent">00</span> /{' '}
-            <span className="hero-metadata-text">DEVOPS ENGINEER</span>{' '}
-            <span className="hero-metadata-sep" aria-hidden="true">
-              ·
-            </span>{' '}
-            <span className="hero-metadata-text">JAIPUR, INDIA</span>
+          <p className="hero-badge enter" style={enter(0)}>
+            <span className="pulse-dot" aria-hidden="true" />
+            {profile.title} at <strong>{profile.company}</strong>
           </p>
 
-          <h1 id="hero-heading" className="hero-title">
-            {firstName} <span className="accent-text">{surname}</span>
+          <h1 id="hero-heading" className="hero-title enter" style={enter(1)}>
+            {profile.firstName} <span className="gradient-text">{profile.lastName}</span>
           </h1>
 
-          <p className="hero-tagline">
+          <p className="hero-tagline enter" style={enter(2)}>
+            <span className="accent" aria-hidden="true">
+              ${' '}
+            </span>
             {profile.tagline}
             <BlinkingCursor />
           </p>
 
-          <HeroIntro />
+          <p className="hero-summary enter" style={enter(3)}>
+            {profile.summary}
+          </p>
 
-          <div className="hero-actions">
-            <a className="hero-cta" href="#projects">
-              view projects <span aria-hidden="true">↓</span>
+          <div className="hero-actions enter" style={enter(4)}>
+            <a className="btn btn-primary" href="#projects">
+              View projects <ArrowRightIcon size={16} />
             </a>
-            <a className="hero-cta hero-cta-secondary" href="#contact">
-              get in touch <span aria-hidden="true">↗</span>
+            <a className="btn btn-ghost" href="#contact">
+              Get in touch
             </a>
+            {profile.resumeUrl ? (
+              <a
+                className="btn btn-ghost"
+                href={assetUrl(profile.resumeUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Résumé <DownloadIcon size={16} />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : null}
+          </div>
+
+          <div className="hero-meta enter" style={enter(5)}>
+            <SocialLinks />
+            <span className="hero-location">
+              <MapPinIcon size={16} />
+              {profile.location}
+            </span>
           </div>
         </div>
 
-        <div
-          id="tux-slot"
-          className="tux-particles-slot"
-          role="img"
-          aria-label="Animated particle illustration of Tux, the Linux mascot"
-        >
-          <TuxParticles
-            src={`${import.meta.env.BASE_URL}linuxlogo.png`}
-            repelRadius={90}
-            color="#d4d4d4"
-          />
+        <div className="hero-visual enter" style={enter(2)}>
+          <div className="terminal">
+            <div className="terminal-bar" aria-hidden="true">
+              <span className="terminal-dots">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="terminal-title">~/tux — interactive</span>
+            </div>
+            <div
+              className="tux-slot"
+              role="img"
+              aria-label="Animated particle illustration of Tux, the Linux mascot"
+            >
+              <TuxParticles
+                src={`${import.meta.env.BASE_URL}linuxlogo.png`}
+                repelRadius={90}
+                color={PARTICLE_COLORS[resolved]}
+              />
+            </div>
+            <p className="terminal-foot" aria-hidden="true">
+              <span>
+                <span className="accent">$</span> hover or tap to scatter
+              </span>
+              <span className="terminal-status">
+                <span className="status-dot" /> linux
+              </span>
+            </p>
+          </div>
         </div>
       </div>
     </section>

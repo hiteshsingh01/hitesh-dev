@@ -1,28 +1,48 @@
 # hitesh@dev — portfolio
 
-A full-width, glass-styled portfolio for **Hitesh Singh**, DevOps Engineer.
+A modern, themeable portfolio for **Hitesh Singh**, DevOps Engineer.
 
 Built with Vite, React, TypeScript and Tailwind CSS. Everything is static — there is
 no backend, analytics, tracking or third-party runtime request.
 
 ## Highlights
 
-- Full-width glass layout with ambient accent glows and a masked dot grid
-- Space Grotesk display type (300/500/700) paired with JetBrains Mono for UI and
-  labels; both fonts are self-hosted, so there is no Google Fonts request
-- Two-column hero with the name, tagline, intro, CTAs and an interactive Canvas 2D
-  particle Tux
-- The Tux particles assemble on load, repel the pointer, spring back, respond to
-  clicks and fall back to a static drawing for `prefers-reduced-motion`
-- Focus, featured project, repository, stack and contact sections with glass cards
-- Project list fetched from the GitHub API at build time, with a static JSON fallback
-- Scroll-reveal for below-the-fold content, active-section nav indicator, card
-  hover/focus states and a slow ambient glow drift
-- Responsive from 320px to 1920px, semantic landmarks, visible accent focus rings,
-  reduced-motion support and 44px navigation/control targets
-- Static `dist/` output, ready for GitHub Pages, Vercel, Netlify or Cloudflare Pages
-- Custom 404 page, `robots.txt`, `sitemap.xml`, Open Graph/Twitter metadata and an
-  Apple touch icon
+- Sections: hero, about, expertise, skills, experience timeline, projects
+  (featured case study with animated pipeline + live GitHub repos),
+  certifications, testimonials, contact form and footer
+- Light / dark / system theme with a persistent preference, no flash of the
+  wrong theme on load (inline bootstrap in `index.html`) and cross-fade switching
+- Design tokens per theme in `src/index.css`; AA text contrast in both themes
+- Interactive Canvas 2D particle Tux, theme-aware, with zero animation deps
+- Scroll reveal, staggered hero entrance, card spotlight hover, scroll progress
+  bar, back-to-top, accessible mobile menu; all motion respects
+  `prefers-reduced-motion`
+- Contact form that works on a static host (mailto fallback) or posts JSON to
+  any form backend via `VITE_CONTACT_ENDPOINT`
+- Project list fetched from the GitHub API at build time, with a static fallback
+- Custom 404, `robots.txt`, `sitemap.xml`, Open Graph/Twitter cards, JSON-LD
+
+## Editing content
+
+All copy lives in [`src/data/content.ts`](src/data/content.ts): profile, about,
+expertise, skills, experience, case studies, certifications and testimonials.
+
+Entries marked `placeholder: true` are templates. They render in `npm run dev`
+with a "placeholder · edit me" badge and are **removed from production builds**;
+a section whose entries are all placeholders is hidden entirely (nav and section
+numbering adjust automatically). Replace the text and delete the flag to publish.
+
+Set `profile.resumeUrl` (e.g. `resume.pdf` in `public/`) to show a Résumé button.
+
+### Contact form
+
+Without configuration the form opens the visitor's mail app with the message
+prefilled. To receive submissions directly, set a JSON endpoint (Formspree,
+Getform, a serverless function...) at build time:
+
+```bash
+VITE_CONTACT_ENDPOINT=https://formspree.io/f/xxxx npm run build
+```
 
 ## Requirements
 
@@ -70,15 +90,14 @@ emit particles. The component:
 
 - scales the penguin's bounding box uniformly with 8% padding and centres it
 - caps particles at 6000 desktop / 2500 mobile, dropping the dim `light` layer first
-- runs the intro with one Motion `animate(0, 1, …)` call and per-particle delays
+- runs a time-based intro (requestAnimationFrame + cubic-bezier easing) with per-particle delays
 - uses a spring + damping loop, pointer repulsion and a radial click burst
 - pauses when the tab is hidden or the slot is off-screen
 - cleans up the animation frame, observers and pointer listeners on unmount
 - accepts `src`, `color`, `repelRadius`, `invert` and `debug` props
 
 Open `?debug=1` to draw the classification mask (background transparent, ink red,
-interior white blue) and log the class counts. The particle count is logged once per
-layout.
+interior white blue) and log the class counts and particle count.
 
 ### Project data
 
@@ -177,23 +196,15 @@ the Pages project environment variables.
 ├── src/
 │   ├── 404.html
 │   ├── assets/fonts/
-│   ├── components/
-│   │   ├── BlinkingCursor.tsx
-│   │   ├── Hero.tsx
-│   │   ├── Icons.tsx
-│   │   ├── Projects.tsx
-│   │   ├── SectionHeader.tsx
-│   │   ├── Stack.tsx
-│   │   └── TuxParticles.tsx
+│   ├── components/      # one file per section + Navbar, Footer, ThemeToggle, ui
+│   ├── lib/             # theme store, DOM helpers
 │   ├── data/
 │   │   ├── content.ts
 │   │   ├── repos.fallback.json
 │   │   ├── repos.generated.json
 │   │   ├── repos.ts
 │   │   └── types.ts
-│   ├── hooks/
-│   │   ├── useActiveSection.ts
-│   │   └── useReveal.ts
+│   ├── hooks/           # useActiveSection, useReveal, useReducedMotion
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx

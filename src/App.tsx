@@ -1,188 +1,150 @@
-import type { CSSProperties } from 'react'
-import { BlinkingCursor } from './components/BlinkingCursor'
+import type { ReactNode } from 'react'
+import { About } from './components/About'
+import { Certifications } from './components/Certifications'
+import { Contact } from './components/Contact'
+import { Experience } from './components/Experience'
+import { Expertise } from './components/Expertise'
+import { Footer } from './components/Footer'
 import { Hero } from './components/Hero'
-import { ArrowUpRightIcon, GitHubIcon } from './components/Icons'
+import { Navbar, type NavItem } from './components/Navbar'
 import { Projects } from './components/Projects'
-import { SectionHeader } from './components/SectionHeader'
-import { Stack } from './components/Stack'
-import { contacts, focus } from './data/content'
+import { Section } from './components/SectionHeader'
+import { Skills } from './components/Skills'
+import { Testimonials } from './components/Testimonials'
+import { caseStudies, certifications, published, testimonials, timeline } from './data/content'
 import { useActiveSection } from './hooks/useActiveSection'
 import { useReveal } from './hooks/useReveal'
 
-const navItems = [
-  { href: '#top', label: 'about' },
-  { href: '#focus', label: 'focus' },
-  { href: '#projects', label: 'projects' },
-  { href: '#stack', label: 'stack' },
-  { href: '#contact', label: 'contact' },
-] as const
+const visibleTimeline = published(timeline)
+const visibleStudies = published(caseStudies)
+const visibleCerts = published(certifications)
+const visibleTestimonials = published(testimonials)
+
+type SectionConfig = NavItem & {
+  eyebrow: string
+  title: ReactNode
+  lead?: ReactNode
+  content: ReactNode
+  /** Sections with no published entries are left out entirely. */
+  enabled?: boolean
+}
+
+/** Page order. Numbering and navigation are derived from this list. */
+const sections = (
+  [
+    {
+      id: 'about',
+      label: 'About',
+      primary: true,
+      eyebrow: 'about',
+      title: 'Commit to production, automated.',
+      content: <About />,
+    },
+    {
+      id: 'expertise',
+      label: 'Expertise',
+      primary: true,
+      eyebrow: 'expertise',
+      title: 'What I work on.',
+      lead: 'The parts of the delivery lifecycle I build, run and troubleshoot.',
+      content: <Expertise />,
+    },
+    {
+      id: 'skills',
+      label: 'Skills',
+      primary: true,
+      eyebrow: 'stack',
+      title: 'Tools across the platform.',
+      lead: 'Grouped by layer, from pipelines down to the operating system.',
+      content: <Skills />,
+    },
+    {
+      id: 'experience',
+      label: 'Experience',
+      primary: true,
+      eyebrow: 'experience',
+      title: 'Where I’ve shipped.',
+      content: <Experience entries={visibleTimeline} />,
+      enabled: visibleTimeline.length > 0,
+    },
+    {
+      id: 'projects',
+      label: 'Projects',
+      primary: true,
+      eyebrow: 'projects',
+      title: 'What I’ve built.',
+      lead: 'Production pipeline work, plus public repositories pulled from GitHub at build time.',
+      content: <Projects studies={visibleStudies} />,
+    },
+    {
+      id: 'certifications',
+      label: 'Certifications',
+      eyebrow: 'certifications',
+      title: 'Certifications.',
+      content: <Certifications items={visibleCerts} />,
+      enabled: visibleCerts.length > 0,
+    },
+    {
+      id: 'testimonials',
+      label: 'Testimonials',
+      eyebrow: 'testimonials',
+      title: 'What people say.',
+      content: <Testimonials items={visibleTestimonials} />,
+      enabled: visibleTestimonials.length > 0,
+    },
+    {
+      id: 'contact',
+      label: 'Contact',
+      eyebrow: 'contact',
+      title: (
+        <>
+          Let&apos;s build something <span className="gradient-text">reliable</span>.
+        </>
+      ),
+      content: <Contact />,
+    },
+  ] satisfies SectionConfig[]
+).filter((section: SectionConfig) => section.enabled !== false)
+
+const navItems: NavItem[] = sections.map(({ id, label, primary }) => ({ id, label, primary }))
 
 function App() {
   const activeSection = useActiveSection()
   useReveal()
 
   return (
-    <div className="site">
+    <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
 
-      <div className="ambient" aria-hidden="true">
+      <div className="backdrop" aria-hidden="true">
         <span className="glow glow-a" />
         <span className="glow glow-b" />
-        <span className="glow glow-c" />
-        <span className="dot-grid" />
+        <span className="grid-lines" />
       </div>
 
-      <header className="nav-shell">
-        <div className="nav-inner container">
-          <a className="nav-brand" href="#top">
-            hitesh@dev:<span className="nav-brand-mark">~$</span>
-          </a>
-
-          <nav className="nav-links" aria-label="Primary">
-            {navItems.map((item) => (
-              <a
-                href={item.href}
-                key={item.href}
-                aria-current={
-                  activeSection === item.href.slice(1) ? 'location' : undefined
-                }
-              >
-                {item.label}
-              </a>
-            ))}
-            <a
-              className="github-pill glass"
-              href="https://github.com/hiteshsingh01"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub profile (opens in a new tab)"
-            >
-              <GitHubIcon />
-              <span>GitHub</span>
-              <ArrowUpRightIcon className="pill-arrow" />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </nav>
-        </div>
-      </header>
+      <Navbar items={navItems} activeId={activeSection} />
 
       <main id="main" tabIndex={-1}>
         <Hero />
-
-        <section id="focus" className="section" aria-labelledby="focus-heading">
-          <div className="container">
-            <SectionHeader
-              sectionId="focus"
-              index="01"
-              label="focus"
-              title="What I work on."
-            />
-
-            <ul className="focus-grid">
-              {focus.map((item, index) => (
-                <li
-                  className="focus-card glass card-hover"
-                  key={item.area}
-                  data-reveal
-                  style={
-                    { '--reveal-delay': `${index * 60}ms` } as CSSProperties
-                  }
-                >
-                  <h3 className="focus-area">{item.area}</h3>
-                  <p className="focus-detail">{item.detail}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section
-          id="projects"
-          className="section"
-          aria-labelledby="projects-heading"
-        >
-          <div className="container">
-            <SectionHeader
-              sectionId="projects"
-              index="02"
-              label="projects"
-              title="What I've built."
-            />
-            <Projects />
-          </div>
-        </section>
-
-        <section
-          id="stack"
-          className="section section-stack"
-          aria-labelledby="stack-heading"
-        >
-          <div className="container">
-            <SectionHeader
-              sectionId="stack"
-              index="03"
-              label="stack"
-              title="Platform layers."
-            />
-            <Stack />
-          </div>
-        </section>
-
-        <section
-          id="contact"
-          className="section section-contact"
-          aria-labelledby="contact-heading"
-        >
-          <div className="container">
-            <SectionHeader
-              sectionId="contact"
-              index="04"
-              label="contact"
-              title={
-                <>
-                  Get in <span className="accent-text">touch</span>.
-                </>
-              }
-              className="is-contact"
-            />
-
-            <div className="contact-links">
-              {contacts.map((contact, index) => (
-                <a
-                  className="contact-link glass"
-                  href={contact.href}
-                  key={contact.label}
-                  data-reveal
-                  style={
-                    { '--reveal-delay': `${index * 70}ms` } as CSSProperties
-                  }
-                  {...(contact.external
-                    ? { target: '_blank', rel: 'noopener noreferrer' }
-                    : {})}
-                >
-                  {contact.external ? `${contact.label} ↗` : contact.text}
-                  {contact.external && (
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  )}
-                </a>
-              ))}
-            </div>
-          </div>
-        </section>
+        {sections.map((section, index) => (
+          <Section
+            key={section.id}
+            id={section.id}
+            index={String(index + 1).padStart(2, '0')}
+            eyebrow={section.eyebrow}
+            title={section.title}
+            lead={section.lead}
+            className={`section-${section.id}`}
+          >
+            {section.content}
+          </Section>
+        ))}
       </main>
 
-      <footer className="site-footer">
-        <div className="container">
-          <p className="footer-meta">© 2026 Hitesh Singh</p>
-          <p className="footer-exit">
-            <span className="accent">$</span> exit 0
-            <BlinkingCursor />
-          </p>
-        </div>
-      </footer>
-    </div>
+      <Footer items={navItems} />
+    </>
   )
 }
 
