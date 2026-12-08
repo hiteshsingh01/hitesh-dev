@@ -318,7 +318,6 @@ export function LinuxParticles({
     let height = 1
     let dpr = 1
     let progress = 0
-    let physics = false
     let introRunning = false
     let visible = false
     let pageVisible = !document.hidden
@@ -341,6 +340,22 @@ export function LinuxParticles({
     const stopLoop = () => {
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
+    }
+
+    const particleTarget = (particle: Particle) => {
+      if (reducedMotion) return { x: particle.homeX, y: particle.homeY, alpha: particle.alpha }
+      if (!introStarted && !introRunning) {
+        return { x: particle.startX, y: particle.startY, alpha: 0 }
+      }
+      if (!introRunning) return { x: particle.homeX, y: particle.homeY, alpha: particle.alpha }
+
+      const local = clamp((progress - particle.delay) / (1 - particle.delay || 1), 0, 1)
+      const eased = easeOutCubic(local)
+      return {
+        x: lerp(particle.startX, particle.homeX, eased),
+        y: lerp(particle.startY, particle.homeY, eased),
+        alpha: particle.alpha * local,
+      }
     }
 
     const renderOnce = () => {
@@ -372,25 +387,10 @@ export function LinuxParticles({
         for (const particle of particles) {
           if (particle.layer !== layer) continue
 
-          let drawX: number
-          let drawY: number
-          let alpha: number
-
-          if (physics && !reducedMotion) {
-            drawX = particle.x
-            drawY = particle.y
-            alpha = particle.alpha
-          } else if (reducedMotion || physics) {
-            drawX = particle.homeX
-            drawY = particle.homeY
-            alpha = particle.alpha
-          } else {
-            const local = clamp((progress - particle.delay) / (1 - particle.delay || 1), 0, 1)
-            const eased = easeOutCubic(local)
-            drawX = lerp(particle.startX, particle.homeX, eased)
-            drawY = lerp(particle.startY, particle.homeY, eased)
-            alpha = particle.alpha * local
-          }
+          const target = particleTarget(particle)
+          const drawX = debugMode ? particle.homeX : target.x + particle.x
+          const drawY = debugMode ? particle.homeY : target.y + particle.y
+          const alpha = debugMode ? particle.alpha : target.alpha
 
           context.globalAlpha = alpha
           const size = particle.size
@@ -446,21 +446,21 @@ export function LinuxParticles({
         const startX = width / 2 + (random() - 0.5) * width * 3
         const startY = height / 2 + (random() - 0.5) * height * 3
         const distanceFromCentre = Math.hypot(homeX - width / 2, homeY - height / 2)
-        // Keep any live pointer displacement relative to the new home so a
-        // resize does not restart the spring after the logo has settled.
-        const displacementX = physics && old ? old.x - old.homeX : 0
-        const displacementY = physics && old ? old.y - old.homeY : 0
+        // Keep any live pointer displacement as an offset so a resize does not
+        // restart the spring or drop interaction during the intro.
+        const displacementX = old?.x ?? 0
+        const displacementY = old?.y ?? 0
 
         return {
           ...dot,
           homeX,
           homeY,
-          x: physics ? homeX + displacementX : old?.x ?? startX,
-          y: physics ? homeY + displacementY : old?.y ?? startY,
+          x: old ? displacementX : 0,
+          y: old ? displacementY : 0,
           startX: old?.startX ?? startX,
           startY: old?.startY ?? startY,
-          vx: 0,
-          vy: 0,
+          vx: old?.vx ?? 0,
+          vy: old?.vy ?? 0,
           delay: PARTICLE_DELAY * (distanceFromCentre / maxDistance) + random() * RANDOM_DELAY,
         }
       })
@@ -486,8 +486,8 @@ export function LinuxParticles({
 
     const settleParticles = () => {
       for (const particle of particles) {
-        particle.x = particle.homeX
-        particle.y = particle.homeY
+        particle.x = 0
+        particle.y = 0
         particle.vx = 0
         particle.vy = 0
       }
@@ -495,12 +495,11 @@ export function LinuxParticles({
 
     const isSettled = () => {
       if (introRunning || pointer.active) return false
-      if (!physics || reducedMotion) return true
 
       for (const particle of particles) {
         if (
-          Math.abs(particle.x - particle.homeX) > SETTLE_DISTANCE ||
-          Math.abs(particle.y - particle.homeY) > SETTLE_DISTANCE ||
+          Math.abs(particle.x) > SETTLE_DISTANCE ||
+          Math.abs(particle.y) > SETTLE_DISTANCE ||
           Math.abs(particle.vx) > SETTLE_SPEED ||
           Math.abs(particle.vy) > SETTLE_SPEED
         ) {
@@ -518,33 +517,29 @@ export function LinuxParticles({
         const elapsed = (performance.now() - introStartedAt) / (INTRO_DURATION * 1000)
         progress = introEase(Math.min(1, elapsed))
         if (elapsed >= 1) {
-          // The intro drew from startX/startY; move the live physics state to
-          // the same final frame so the spring does not replay the assembly.
           progress = 1
-          settleParticles()
-          physics = true
           introRunning = false
         }
       }
 
-      if (physics && !reducedMotion) {
-        for (const particle of particles) {
-          if (pointer.active) {
-            const dx = particle.x - pointer.x
-            const dy = particle.y - pointer.y
-            const distance = Math.hypot(dx, dy)
-            if (distance > 0.0001 && distance < repelRadius) {
-              const force = REPEL_FORCE * (1 - distance / repelRadius)
-              particle.vx += (dx / distance) * force
-              particle.vy += (dy / distance) * force
-            }
-          }
+      for (const particle of particles) {
+        const target = particleTarget(particle)
 
-          particle.vx = (particle.vx + (particle.homeX - particle.x) * SPRING) * DAMPING
-          particle.vy = (particle.vy + (particle.homeY - particle.y) * SPRING) * DAMPING
-          particle.x += particle.vx
-          particle.y += particle.vy
+        if (pointer.active) {
+          const dx = target.x + particle.x - pointer.x
+          const dy = target.y + particle.y - pointer.y
+          const distance = Math.hypot(dx, dy)
+          if (distance > 0.0001 && distance < repelRadius) {
+            const force = REPEL_FORCE * (1 - distance / repelRadius)
+            particle.vx += (dx / distance) * force
+            particle.vy += (dy / distance) * force
+          }
         }
+
+        particle.vx = (particle.vx - particle.x * SPRING) * DAMPING
+        particle.vy = (particle.vy - particle.y * SPRING) * DAMPING
+        particle.x += particle.vx
+        particle.y += particle.vy
       }
 
       const settled = isSettled()
@@ -560,7 +555,7 @@ export function LinuxParticles({
     }
 
     const startLoop = () => {
-      if (frame !== null || destroyed || !visible || !pageVisible || reducedMotion) return
+      if (frame !== null || destroyed || !visible || !pageVisible) return
       if (isSettled()) {
         // The intro can finish while the slot is off-screen or hidden; draw the
         // final frame when it comes back instead of leaving a stale intro frame.
@@ -581,7 +576,6 @@ export function LinuxParticles({
       if (introStarted || particles.length === 0 || reducedMotion) return
       introStarted = true
       progress = 0
-      physics = false
       introRunning = true
       // Time-based, so a paused loop (hidden tab / off-screen slot) resumes on
       // the correct frame, or the final one if the intro already elapsed.
@@ -598,7 +592,8 @@ export function LinuxParticles({
     }
 
     const onPointerMove = (event: PointerEvent) => {
-      if (!physics || reducedMotion || event.pointerType === 'touch') return
+      if (particles.length === 0 || event.pointerType === 'touch') return
+      if (!reducedMotion && !introStarted) startIntro()
       updatePointer(event)
       startLoop()
     }
@@ -609,7 +604,8 @@ export function LinuxParticles({
     }
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!physics || reducedMotion) return
+      if (particles.length === 0) return
+      if (!reducedMotion && !introStarted) startIntro()
       updatePointer(event)
 
       for (const particle of particles) {
@@ -645,7 +641,6 @@ export function LinuxParticles({
 
         if (debugMode) {
           progress = 1
-          physics = false
           renderOnce()
           return
         }
@@ -662,15 +657,16 @@ export function LinuxParticles({
 
         document.addEventListener('visibilitychange', onVisibilityChange)
 
+        slot.addEventListener('pointermove', onPointerMove, { passive: true })
+        slot.addEventListener('pointerleave', onPointerLeave, { passive: true })
+        slot.addEventListener('pointerdown', onPointerDown, { passive: true })
+        slot.addEventListener('pointercancel', onPointerLeave, { passive: true })
+
         if (reducedMotion) {
           progress = 1
-          physics = false
+          introRunning = false
+          settleParticles()
           renderOnce()
-        } else {
-          slot.addEventListener('pointermove', onPointerMove, { passive: true })
-          slot.addEventListener('pointerleave', onPointerLeave, { passive: true })
-          slot.addEventListener('pointerdown', onPointerDown, { passive: true })
-          slot.addEventListener('pointercancel', onPointerLeave, { passive: true })
         }
       } catch {
         // Keep the hero stable if the source cannot be decoded.
