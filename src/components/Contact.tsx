@@ -98,10 +98,12 @@ export function Contact() {
     try {
       const response = await fetch(CONTACT_ENDPOINT, {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers: { Accept: 'application/json', 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ name, email, message }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const result = (await response.json()) as { ok?: boolean }
+      if (!result.ok) throw new Error('Submission was not accepted')
       form.reset()
       setStatus({ state: 'success', message: "Thanks, your message is on its way. I'll reply soon." })
     } catch {

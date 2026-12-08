@@ -13,7 +13,7 @@ no backend, analytics, tracking or third-party runtime request.
 - Light / dark / system theme with a persistent preference, no flash of the
   wrong theme on load (inline bootstrap in `index.html`) and cross-fade switching
 - Design tokens per theme in `src/index.css`; AA text contrast in both themes
-- Interactive Canvas 2D particle Tux, theme-aware, with zero animation deps
+- Interactive Canvas 2D particle Linux penguin, theme-aware, with zero animation deps
 - Scroll reveal, staggered hero entrance, card spotlight hover, scroll progress
   bar, back-to-top, accessible mobile menu; all motion respects
   `prefers-reduced-motion`
@@ -37,12 +37,28 @@ Set `profile.resumeUrl` (e.g. `resume.pdf` in `public/`) to show a Résumé butt
 ### Contact form
 
 Without configuration the form opens the visitor's mail app with the message
-prefilled. To receive submissions directly, set a JSON endpoint (Formspree,
-Getform, a serverless function...) at build time:
+prefilled. To receive submissions directly, connect a backend via
+`VITE_CONTACT_ENDPOINT`.
+
+#### Google Apps Script (Google Sheet + CSV + email)
+
+1. Create a Google Sheet and open **Extensions → Apps Script**.
+2. Copy [`apps-script/Code.gs`](apps-script/Code.gs) into the script editor (replace the default code).
+3. In Apps Script, open **Project Settings → Script properties** and add:
+   - `NOTIFY_EMAIL` = the address that should receive new submissions.
+4. Deploy: **Deploy → New deployment → Web app**.
+   - Execute as: **Me**
+   - Who has access: **Anyone** (or **Anyone with a Google account** if appropriate for your setup)
+5. Copy the Web App URL (ends with `/exec`) and set it at build time:
 
 ```bash
-VITE_CONTACT_ENDPOINT=https://formspree.io/f/xxxx npm run build
+VITE_CONTACT_ENDPOINT=https://script.google.com/macros/s/XXXX/exec npm run build
 ```
+
+The backend validates input, appends a row to the `Submissions` sheet, rebuilds a single `portfolio-contacts.csv` file in Drive (overwritten each time, no duplicates), emails the CSV to `NOTIFY_EMAIL` with `replyTo` set to the sender, and returns JSON `{ok: true}`. If the notification email fails, the submission row is still kept and the error is logged.
+
+For other JSON backends (Formspree, Getform, a serverless function...), set their endpoint URL the same way.
+
 
 ## Requirements
 
@@ -81,9 +97,9 @@ The default is `https://hiteshsingh01.github.io/hitesh-dev`. You can also put it
 local `.env` file (see `.env.example`) or a host environment variable. The GitHub
 Pages workflow reads an optional repository variable named `SITE_URL`.
 
-### Tux particle hero
+### Linux particle hero
 
-`public/linuxlogo.png` is the 512×512 logo source. `src/components/TuxParticles.tsx`
+`public/linuxlogo.png` is the 512×512 logo source. `src/components/LinuxParticles.tsx`
 composites it over white, flood-fills the background from the image edges, and
 samples ink + interior-white pixels on a 4px jittered grid. Background pixels never
 emit particles. The component:
@@ -186,6 +202,8 @@ the Pages project environment variables.
 ```text
 .
 ├── .github/workflows/deploy.yml
+├── apps-script/
+│   └── Code.gs          # Google Apps Script contact backend
 ├── public/
 │   ├── apple-touch-icon.png
 │   ├── favicon.svg
@@ -226,12 +244,12 @@ Static hosts such as GitHub Pages, Netlify and Cloudflare Pages pick up
 - Skip link, labelled sections and a visible active-section indicator
 - 44px navigation and control targets; inline secondary links use expanded hit areas
 - Visible 2px accent focus rings on links, buttons and interactive cards
-- Decorative canvases are hidden from assistive technology; the Tux slot has an
+- Decorative canvases are hidden from assistive technology; the Linux slot has an
   accessible label
 - `prefers-reduced-motion` disables smooth scrolling, the blinking cursor, glow
-  drift, reveal transitions, card movement and the particle intro/physics
+  drift, reveal transitions, card movement and the particle intro
 - Text contrast checked against the dark glass surfaces
-- No icon fonts or third-party runtime requests; local assets are the Tux source
+- No icon fonts or third-party runtime requests; local assets are the Linux source
   image plus the favicon, Apple touch icon and Open Graph card
 
 ## Testing
@@ -239,8 +257,8 @@ Static hosts such as GitHub Pages, Netlify and Cloudflare Pages pick up
 The site was checked with Playwright in Chromium, Firefox and WebKit at 320, 375,
 768, 1024, 1440 and 1920px, plus portrait/landscape pairs (320×480, 375×667,
 667×375, 844×390, 1024×768, 1440×900, 1920×1080). There was no horizontal overflow,
-no console/page error or warning and no tap target under 44px. The Tux hero
-animates, repels, bursts and switches to a static frame under reduced motion in
+no console/page error or warning and no tap target under 44px. The Linux hero
+animates and responds to hover/click; under reduced motion the intro is disabled and the logo is shown assembled in
 all three engines. Recreate the browser installs with:
 
 ```bash
@@ -253,10 +271,10 @@ Lighthouse (mobile emulation, production `dist/` via `npm run preview`) scored
 
 Manual checks worth doing before a release:
 
-1. Load the hero and confirm the particle Tux assembles.
-2. Move the pointer across the Tux and confirm particles repel then return.
-3. Click/tap the Tux and confirm the burst.
-4. Toggle reduced motion and confirm a static, fully assembled Tux.
+1. Load the hero and confirm the particle Linux penguin assembles.
+2. Move the pointer across the Linux penguin and confirm particles repel then return.
+3. Click/tap the Linux penguin and confirm the burst.
+4. Toggle reduced motion and confirm a static, fully assembled Linux penguin that still responds to hover/click.
 5. Tab through the page and confirm focus rings and the skip link.
 6. Resize from 320px to 1920px and confirm no horizontal scroll.
 7. Test the 404 page by opening a non-existent path.
@@ -271,5 +289,5 @@ Space Grotesk is © The Space Grotesk Project Authors and licensed under the SIL
 Open Font License 1.1. The license text is included at
 [`public/fonts/space-grotesk-OFL.txt`](public/fonts/space-grotesk-OFL.txt).
 
-Tux the penguin was created by Larry Ewing. The written content and personal
+The Linux penguin mascot was created by Larry Ewing. The written content and personal
 details are © 2026 Hitesh Singh.
