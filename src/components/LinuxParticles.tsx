@@ -3,7 +3,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 
 type ParticleLayer = 'ink' | 'light'
 
-export interface TuxParticlesProps {
+export interface LinuxParticlesProps {
   src?: string
   color?: string
   repelRadius?: number
@@ -37,7 +37,7 @@ interface PointerState {
   active: boolean
 }
 
-interface TuxSample {
+interface LinuxSample {
   dots: SourceDot[]
   classificationCanvas: HTMLCanvasElement
   ink: number
@@ -125,7 +125,7 @@ function extractSourceDots(
   image: HTMLImageElement,
   invert: boolean,
   debug: boolean,
-): TuxSample {
+): LinuxSample {
   const sourceWidth = Math.max(1, image.naturalWidth)
   const sourceHeight = Math.max(1, image.naturalHeight)
   const source = document.createElement('canvas')
@@ -133,7 +133,7 @@ function extractSourceDots(
   source.height = sourceHeight
 
   const context = source.getContext('2d', { willReadFrequently: true })
-  if (!context) throw new Error('Unable to read the Tux source')
+  if (!context) throw new Error('Unable to read the Linux source')
 
   context.imageSmoothingEnabled = false
   context.drawImage(image, 0, 0, sourceWidth, sourceHeight)
@@ -219,7 +219,7 @@ function extractSourceDots(
   )
   if (debug) {
     console.log(
-      '[TuxParticles] classification',
+      '[LinuxParticles] classification',
       JSON.stringify({ ink, interiorWhite, background: backgroundCount }),
     )
   }
@@ -245,7 +245,7 @@ function extractSourceDots(
     }
   }
 
-  if (dots.length === 0) throw new Error('The Tux source has no sampled dots')
+  if (dots.length === 0) throw new Error('The Linux source has no sampled dots')
 
   // `invert` only swaps keep-probabilities; BACKGROUND can never emit dots.
   return {
@@ -287,13 +287,13 @@ function capParticles(dots: SourceDot[], maximum: number) {
   return result
 }
 
-export function TuxParticles({
+export function LinuxParticles({
   src = '/linuxlogo.png',
   color = '#d4d4d4',
   repelRadius = 90,
   invert = false,
   debug = false,
-}: TuxParticlesProps) {
+}: LinuxParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reducedMotion = useReducedMotion()
   // Colour changes (theme switches) repaint in place instead of re-running
@@ -467,7 +467,7 @@ export function TuxParticles({
 
       if (debugMode && particles.length !== lastLoggedCount) {
         lastLoggedCount = particles.length
-        console.log('[TuxParticles] particle count', particles.length)
+        console.log('[LinuxParticles] particle count', particles.length)
       }
     }
 
@@ -702,5 +702,5 @@ export function TuxParticles({
     repaintRef.current?.()
   }, [color])
 
-  return <canvas ref={canvasRef} className="tux-particles-canvas" aria-hidden="true" />
+  return <canvas ref={canvasRef} className="linux-particles-canvas" aria-hidden="true" />
 }

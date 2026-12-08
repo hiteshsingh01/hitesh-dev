@@ -3,7 +3,7 @@ import { profile } from '../data/content'
 import { assetUrl } from '../lib/dom'
 import { useTheme } from '../lib/theme'
 import { ArrowRightIcon, DownloadIcon, MapPinIcon } from './Icons'
-import { TuxParticles } from './TuxParticles'
+import { LinuxParticles } from './LinuxParticles'
 import { BlinkingCursor, SocialLinks } from './ui'
 
 const PARTICLE_COLORS = { dark: '#cbd5e1', light: '#1e293b' } as const
@@ -76,14 +76,14 @@ export function Hero() {
                 <span />
                 <span />
               </span>
-              <span className="terminal-title">~/tux — interactive</span>
+              <span className="terminal-title">~/linux — interactive</span>
             </div>
             <div
-              className="tux-slot"
+              className="linux-slot"
               role="img"
-              aria-label="Animated particle illustration of Tux, the Linux mascot"
+              aria-label="Animated particle illustration of the Linux penguin mascot"
             >
-              <TuxParticles
+              <LinuxParticles
                 src={`${import.meta.env.BASE_URL}linuxlogo.png`}
                 repelRadius={90}
                 color={PARTICLE_COLORS[resolved]}
