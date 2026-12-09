@@ -43,20 +43,17 @@ export function Hero() {
             <a className="btn btn-primary" href="#projects">
               View projects <ArrowRightIcon size={16} />
             </a>
-            <a className="btn btn-ghost" href="#contact">
-              Get in touch
+            <a
+              className="btn btn-ghost"
+              href={assetUrl(profile.resumeUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              type="application/pdf"
+              download="HiteshSingh_Resume.pdf"
+            >
+              Resume <DownloadIcon size={16} />
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
-            {profile.resumeUrl ? (
-              <a
-                className="btn btn-ghost"
-                href={assetUrl(profile.resumeUrl)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Résumé <DownloadIcon size={16} />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ) : null}
           </div>
 
           <div className="hero-meta enter" style={enter(5)}>

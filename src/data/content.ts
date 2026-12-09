@@ -31,7 +31,7 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/hiteshsingh01',
   linkedinHandle: 'hiteshsingh01',
   /** Absolute URL or a file in /public (e.g. 'resume.pdf'). Empty hides the button. */
-  resumeUrl: '',
+  resumeUrl: 'resume/HiteshSingh_Resume.pdf',
 } as const
 
 export const about = [
